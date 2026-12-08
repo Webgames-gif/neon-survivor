@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON SURVIVOR: OVERDRIVE | 무료 우주 서바이버 슈팅 게임</title>
-  <meta name="game-version" content="V1.1207.47" />
+  <meta name="game-version" content="V1.1207.48" />
   <link rel="canonical" href="https://neonsurvivoroverdrive.vercel.app/" />
   <meta name="description" content="NEON SURVIVOR: OVERDRIVE - 10종의 영구 무기, 10단계 우주선 진화, 100개 행성 정복을 즐기는 무료 HTML5 뱀서라이크 우주 슈팅 게임." />
   <meta property="og:type" content="website" />
@@ -224,7 +224,7 @@
             <h1 class="font-display text-sm sm:text-2xl font-black tracking-wide bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.47</span>
+            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.48</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-2 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-2 py-1 rounded-xl flex items-center gap-1" title="프리미엄 젬">
@@ -663,7 +663,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1207.47';
+      const GAME_VERSION = 'V1.1207.48';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1275,7 +1275,10 @@
             signal: ctrl.signal
           });
           clearTimeout(timer);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (!res.ok) {
+            const errTxt = await res.text().catch(() => '');
+            throw new Error(`HTTP ${res.status} ${errTxt.slice(0, 60)}`);
+          }
           const rows = await res.json();
           if (Array.isArray(rows)) {
             const myName = String(saveData.pilotName || '').toUpperCase();
@@ -1288,22 +1291,35 @@
               isUser: myName && String(r.pilot_name || '').toUpperCase() === myName
             }));
             globalRankStatus = 'live';
-            if (showFeedback) showToast('🌐 글로벌 랭킹 동기화 완료!');
+            // Auto-sync user's existing local best score if not yet on server or higher locally
+            const bestLocal = (saveData.userScores || [])[0];
+            if (bestLocal && bestLocal.score > 0) {
+              const srv = globalLiveRows.find(r => r.name.toUpperCase() === String(bestLocal.name || '').toUpperCase());
+              if (!srv || bestLocal.score > srv.score) {
+                pushScoreToGlobalLeaderboard(bestLocal, false);
+              }
+            }
+            if (showFeedback) showToast(`🌐 글로벌 랭킹 연결됨 (${globalLiveRows.length}명)`);
             if (state === 'LOBBY') renderLobby();
             return true;
           }
         } catch (err) {
           globalRankStatus = 'local';
-          if (showFeedback) showToast('⚠️ 오프라인: 로컬 랭킹 표시 중');
+          if (el('rankLiveBadge')) {
+            el('rankLiveBadge').textContent = '⚠️ ERR';
+            el('rankLiveBadge').title = String(err && err.message ? err.message : err);
+            el('rankLiveBadge').className = 'text-[9px] font-black px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40';
+          }
+          if (showFeedback) showToast(`⚠️ 랭킹 연결 실패: ${err && err.message ? err.message : '오프라인'}`);
         }
         return false;
       }
 
-      async function pushScoreToGlobalLeaderboard(entry) {
+      async function pushScoreToGlobalLeaderboard(entry, refreshAfter = true) {
         if (!isSupabaseEnabled() || !entry || !entry.name) return;
         try {
           const endpoint = `${SUPABASE_CONFIG.url.replace(/\/$/, '')}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=pilot_name`;
-          await fetch(endpoint, {
+          const res = await fetch(endpoint, {
             method: 'POST',
             headers: getSupabaseHeaders({
               'Content-Type': 'application/json',
@@ -1318,7 +1334,7 @@
               updated_at: new Date().toISOString()
             })
           });
-          syncGlobalLeaderboard(false);
+          if (res.ok && refreshAfter) syncGlobalLeaderboard(false);
         } catch (e) {}
       }
 
