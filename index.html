@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON SURVIVOR: OVERDRIVE | 무료 우주 서바이버 슈팅 게임</title>
-  <meta name="game-version" content="V1.1207.39" />
+  <meta name="game-version" content="V1.1207.46" />
   <link rel="canonical" href="https://neonsurvivoroverdrive.vercel.app/" />
   <meta name="description" content="NEON SURVIVOR: OVERDRIVE - 10종의 영구 무기, 10단계 우주선 진화, 100개 행성 정복을 즐기는 무료 HTML5 뱀서라이크 우주 슈팅 게임." />
   <meta property="og:type" content="website" />
@@ -224,7 +224,7 @@
             <h1 class="font-display text-sm sm:text-2xl font-black tracking-wide bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.39</span>
+            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.46</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-2 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-2 py-1 rounded-xl flex items-center gap-1" title="프리미엄 젬">
@@ -269,20 +269,10 @@
 
       <!-- TAB 1: CORE & PLAY -->
       <div id="tab-core" class="tab-panel flex-1 min-h-0 overflow-y-auto pr-1.5">
-        <div class="grid grid-cols-3 gap-1.5 sm:gap-2 mb-2">
-          <div class="card-premium rounded-xl p-1.5 sm:p-2.5 text-center flex flex-col justify-center">
-            <div class="text-[10px] sm:text-[11px] text-slate-400 font-semibold truncate">BEST TIME</div>
-            <div id="statBestTime" class="text-sm sm:text-lg font-black text-cyan-300 tabular-nums">00:00</div>
-          </div>
-          <div class="card-premium rounded-xl p-1.5 sm:p-2.5 text-center flex flex-col justify-center">
-            <div class="text-[10px] sm:text-[11px] text-slate-400 font-semibold truncate">BEST KILLS</div>
-            <div id="statBestKills" class="text-sm sm:text-lg font-black text-purple-300 tabular-nums">0</div>
-          </div>
-          <button id="btnDailyBonus" class="bg-gradient-to-br from-amber-500/25 to-orange-500/20 hover:from-amber-500/35 hover:to-orange-500/30 rounded-xl p-1.5 sm:p-2.5 border border-amber-400/45 text-center neon-btn flex flex-col justify-center">
-            <div class="text-[10px] sm:text-[11px] text-amber-200 font-bold truncate">🎁 DAILY SUPPLY</div>
-            <div id="dailyStatusText" class="text-[10px] sm:text-sm font-black text-amber-300 mt-0.5 whitespace-nowrap">+200🪙/+15💎</div>
-          </button>
-        </div>
+        <button id="btnDailyBonus" class="w-full mb-2 bg-gradient-to-r from-amber-500/25 via-orange-500/20 to-amber-500/25 hover:from-amber-500/35 hover:to-orange-500/30 rounded-xl px-3 py-2 border border-amber-400/45 neon-btn flex items-center justify-between gap-2">
+          <span id="dailyBtnLabel" class="text-xs font-extrabold text-amber-200">🎁 일일 보급</span>
+          <span id="dailyStatusText" class="text-xs sm:text-sm font-black text-amber-300 whitespace-nowrap">+200🪙 / +15💎</span>
+        </button>
 
         <div id="missionBriefCard" class="card-premium rounded-2xl p-3 sm:p-4 border border-cyan-400/25 space-y-2.5">
           <div class="flex items-center justify-between">
@@ -303,6 +293,16 @@
               <div id="briefWepVal" class="font-display text-xs sm:text-sm font-black text-amber-300 mt-0.5">LV.1</div>
             </div>
           </div>
+        </div>
+
+        <!-- SHIP & PILOT COMBAT STATS PANEL -->
+        <div id="lobbyStatsCard" class="card-premium rounded-2xl p-3 sm:p-3.5 border border-indigo-400/30 mt-2 space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="lobbyStatsTitle" class="text-xs font-black uppercase tracking-wider text-indigo-300">📊 함대 전투 스텟</span>
+            <span id="lobbyStatsPowerBadge" class="font-display text-[10px] font-black px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">PWR 100</span>
+          </div>
+          <div id="lobbyStatsGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center"></div>
+          <div id="lobbyStatsBreakdown" class="text-[10px] text-slate-400 font-semibold text-center bg-slate-950/65 rounded-lg px-2 py-1 border border-slate-800/70"></div>
         </div>
       </div>
 
@@ -327,17 +327,22 @@
           <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">🪐 100-PLANET CONQUEST</h2>
           <span id="conquestStats" class="text-[10px] font-black text-emerald-300">0/100 (+0% Might)</span>
         </div>
-        <div id="conquestGrid" class="grid grid-cols-10 gap-1 pb-2"></div>
+        <div id="conquestGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 pb-2"></div>
       </div>
       <!-- TAB 3: LEADERBOARD RANKING -->
       <div id="tab-rank" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto pr-1.5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <h2 id="rankPanelTitle" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🏆 GALAXY RANKING (TOP 1,000)</h2>
+          <div class="flex items-center gap-1.5">
+            <h2 id="rankPanelTitle" class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🏆 GALAXY RANKING</h2>
+            <span id="rankLiveBadge" class="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">🏠 LOCAL</span>
+            <button id="btnRefreshRank" type="button" class="text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30" title="새로고침">🔄</button>
+          </div>
           <div class="flex items-center gap-1.5">
             <input id="lobbyPilotInput" type="text" maxlength="16" placeholder="Your Pilot ID" class="bg-slate-900 border border-cyan-500/40 rounded-lg px-2 py-1 text-[11px] font-bold text-white w-28" />
             <button id="btnSavePilotId" class="px-2 py-1 rounded-lg text-[10px] font-black bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 neon-btn">SAVE ID</button>
           </div>
         </div>
+        <div id="myRankCard" class="card-premium rounded-xl p-2.5 mb-2 border border-cyan-400/45 bg-gradient-to-r from-cyan-500/15 via-slate-900/90 to-purple-500/15"></div>
         <div id="leaderboardList" class="neon-scroll card-premium rounded-xl p-2 max-h-44 overflow-y-auto space-y-1.5 mb-2.5"></div>
         <div class="card-premium rounded-xl p-2.5 space-y-2 mb-2">
           <div class="flex items-center justify-between gap-2">
@@ -479,6 +484,23 @@
     </div>
   </div>
 
+  <!-- WEAPON ROULETTE WHEEL MODAL -->
+  <div id="weaponWheelModal" class="hidden safe-inset absolute inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+    <div class="glass w-full max-w-sm rounded-2xl p-4 sm:p-5 text-center border border-amber-400/50 shadow-2xl">
+      <div class="text-[11px] font-black uppercase tracking-widest text-amber-300 mb-0.5">PERMANENT WEAPON ROULETTE</div>
+      <h3 id="wheelModalTitle" class="text-lg font-black text-white mb-2">🎰 무기 랜덤 +1 영구 강화</h3>
+      <div class="relative flex items-center justify-center my-2">
+        <canvas id="wheelCanvas" width="320" height="320" class="w-64 h-64 sm:w-72 sm:h-72"></canvas>
+      </div>
+      <div id="wheelResultBox" class="min-h-[52px] flex flex-col items-center justify-center rounded-xl bg-slate-900/90 border border-slate-700/80 px-3 py-2 mb-3">
+        <span class="text-xs font-bold text-cyan-300 animate-pulse">🎡 룰렛 회전 중...</span>
+      </div>
+      <button id="btnWheelConfirm" disabled class="w-full py-2.5 rounded-xl font-black text-sm bg-slate-800 text-slate-500 cursor-not-allowed transition">
+        ⏳ 추첨 중...
+      </button>
+    </div>
+  </div>
+
   <!-- GAME OVER MODAL -->
   <div id="gameOverOverlay" class="hidden safe-inset absolute inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
     <div class="glass w-full max-w-md rounded-2xl p-4 sm:p-6 text-center border border-rose-500/45 shadow-2xl max-h-full overflow-y-auto">
@@ -551,7 +573,7 @@
       <article class="p-5 rounded-2xl bg-slate-900/75 border border-slate-800 space-y-2.5">
         <h2 class="text-lg font-extrabold text-cyan-300">1. 게임 소개 및 핵심 플레이 방식</h2>
         <p class="text-slate-300">
-          <strong>NEON SURVIVOR: OVERDRIVE</strong>는 끝없이 몰려오는 우주 해적과 외계 함대를 뚫고 100개의 행성 섹터를 정복하는 HTML5 뱀서라이크 슈팅 게임입니다.
+          <strong>NEON SURVIVOR: OVERDRIVE</strong>는 레벨별로 고유한 100종의 외계 괴물·우주선 함대를 뚫고 100개의 행성 섹터를 정복하는 HTML5 뱀서라이크 슈팅 게임입니다.
           PC에서는 <strong>WASD 또는 방향키</strong>로 기체를 조종하고 <strong>Space 키</strong>로 무적 대시를 발동하며, 모바일에서는 화면 터치·드래그만으로 모든 무기가 자동으로 적을 조준 사격합니다.
         </p>
         <p class="text-slate-300">
@@ -563,7 +585,7 @@
         <h2 class="text-lg font-extrabold text-emerald-300">2. 우주 임시 장비 vs 행성 기지 영구 성장</h2>
         <p class="text-slate-300">
           전투 중 우주 공간에서 레벨업을 통해 얻는 <strong>오버클럭·부스터 엔진·나노 수복</strong> 모듈은 해당 스테이지에서만 적용되는 임시 전술 장비입니다.
-          행성에 무사히 도착하면 임시 장비는 <strong>레벨당 +15 골드</strong>로 정산되어 지급되며, 전투 중 모은 골드와 함께 다음 성장을 위한 밑천이 됩니다.
+          행성에 무사히 정박하면 <strong>자동 저장 및 랭킹 등록</strong>이 즉시 이루어지며, 임시 장비는 <strong>레벨당 +15 골드</strong>로 정산되어 지급됩니다.
         </p>
         <p class="text-slate-300">
           반면 <strong>행성 기지 상점</strong>에서 강화한 10종 무기, 로비의 <strong>코어 강화 6종</strong>, 그리고 <strong>10단계 우주선 진화</strong>는 전투에서 패배하더라도 초기화되지 않고 영구적으로 유지됩니다.
@@ -574,19 +596,19 @@
     <section class="space-y-4">
       <h2 class="text-xl font-black text-white">3. 10종 영구 무기 도감 및 추천 조합</h2>
       <p class="text-sm text-slate-300">
-        행성 기지에서는 <strong>골드(🪙)</strong>로 랜덤 무기를 무제한 영구 강화할 수 있고, <strong>잼(💎)</strong>으로는 행성당 1회 원하는 무기를 직접 골라 해금·강화할 수 있습니다.
+        10종 무기는 모두 <strong>최대 LV.100(총합 1,000레벨)</strong>까지 성장합니다. 행성 기지에서는 <strong>골드(🪙)</strong>로 <strong>회전 룰렛 랜덤 +1 영구 강화</strong>를 이용할 수 있고, <strong>잼(💎)</strong>으로는 능력치 상승 폭과 최종 수치를 확인하며 행성당 1회 원하는 무기를 직접 강화할 수 있습니다.
       </p>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
-        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🔫 펄스 블래스터 (MAX LV.6)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">가장 가까운 적에게 다중 플라즈마 탄환을 연사하는 기본 주포로, 단일 보스전 화력이 뛰어납니다.</p></div>
-        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🌀 오비탈 블레이드 (MAX LV.6)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">기체 주위를 고속 회전하는 에너지 톱날을 생성해 근접 돌진하는 적들을 안전하게 차단합니다.</p></div>
-        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">⚡ 체인 라이트닝 (MAX LV.6)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">다수의 적을 순식간에 연쇄 감전시키는 고전압 번개로, 중반 물량 처리에 매우 효과적입니다.</p></div>
-        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">💥 노바 쇼크웨이브 (MAX LV.5)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">주변 적을 강하게 밀쳐내는 광역 충격파를 방출해 포위 위험에서 벗어나게 해줍니다.</p></div>
-        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🚀 호밍 미사일 (MAX LV.5)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">멀리 있는 적까지 자동 추적해 범위 폭발을 일으키는 유도 미사일 포대입니다.</p></div>
-        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🔦 프리마 레이저 (MAX LV.5)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">일직선상의 모든 적을 관통 소멸시키는 고출력 빔으로, 일렬로 몰려오는 적을 한 번에 정리합니다.</p></div>
-        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🛸 전투 드론 (MAX LV.5)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">함선 주변을 선회하며 근접한 적에게 자동으로 보조 사격을 가하는 자율 윙맨 드론입니다.</p></div>
-        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">☄️ 오비탈 메테오 (MAX LV.5)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">적 밀집 지역에 운석을 낙하시켜 지속 화염 장판을 생성하는 광역 지속 딜링 무기입니다.</p></div>
-        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">❄️ 프로스트 스피어 (MAX LV.5)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">적을 관통하며 이동 속도를 50% 둔화시켜 고속 적과 보스 패턴 대응력을 크게 높여줍니다.</p></div>
-        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🕳️ 그래비티 볼텍스 (MAX LV.5)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">적들을 중심으로 끌어당기며 지속 피해를 주는 블랙홀을 생성해 타 광역 무기와 시너지를 냅니다.</p></div>
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🔫 펄스 블래스터 (MAX LV.100)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">가장 가까운 적에게 다중 플라즈마 탄환을 연사하는 기본 주포로, 단일 보스전 화력이 뛰어납니다.</p></div>
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🌀 오비탈 블레이드 (MAX LV.100)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">기체 주위를 고속 회전하는 에너지 톱날을 생성해 근접 돌진하는 적들을 안전하게 차단합니다.</p></div>
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">⚡ 체인 라이트닝 (MAX LV.100)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">다수의 적을 순식간에 연쇄 감전시키는 고전압 번개로, 중반 물량 처리에 매우 효과적입니다.</p></div>
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">💥 노바 쇼크웨이브 (MAX LV.100)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">주변 적을 강하게 밀쳐내는 광역 충격파를 방출해 포위 위험에서 벗어나게 해줍니다.</p></div>
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🚀 호밍 미사일 (MAX LV.100)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">멀리 있는 적까지 자동 추적해 범위 폭발을 일으키는 유도 미사일 포대입니다.</p></div>
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🔦 프리마 레이저 (MAX LV.100)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">일직선상의 모든 적을 관통 소멸시키는 고출력 빔으로, 일렬로 몰려오는 적을 한 번에 정리합니다.</p></div>
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🛸 전투 드론 (MAX LV.100)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">함선 주변을 선회하며 근접한 적에게 자동으로 보조 사격을 가하는 자율 윙맨 드론입니다.</p></div>
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">☄️ 오비탈 메테오 (MAX LV.100)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">적 밀집 지역에 운석을 낙하시켜 지속 화염 장판을 생성하는 광역 지속 딜링 무기입니다.</p></div>
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">❄️ 프로스트 스피어 (MAX LV.100)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">적을 관통하며 이동 속도를 50% 둔화시켜 고속 적과 보스 패턴 대응력을 크게 높여줍니다.</p></div>
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800"><h3 class="font-extrabold text-white">🕳️ 그래비티 볼텍스 (MAX LV.100)</h3><p class="text-slate-400 mt-1 text-xs leading-relaxed">적들을 중심으로 끌어당기며 지속 피해를 주는 블랙홀을 생성해 타 광역 무기와 시너지를 냅니다.</p></div>
       </div>
     </section>
 
@@ -604,6 +626,7 @@
         <ul class="space-y-1.5 text-slate-300 text-xs">
           <li><strong>Q. 무료로 플레이할 수 있나요?</strong> A. 네, 회원가입이나 결제 없이 브라우저에서 100% 무료로 즐길 수 있습니다.</li>
           <li><strong>Q. 내 게임 기록은 어디에 저장되나요?</strong> A. 브라우저의 로컬 저장소(localStorage)에 자동 저장되며, <code>NS1-</code> 백업 코드로 기기 간 이전도 가능합니다.</li>
+          <li><strong>Q. 로비 스텟·도감·랭킹은 어떻게 동작하나요?</strong> A. 로비 출격 탭에서 배율 기반 기체·파일럿 스텟을 확인할 수 있고, 기체 &amp; 무기고 탭에서는 정복한 100개 행성의 실제 이미지를 도감으로 볼 수 있습니다. 랭킹은 행성 정박 및 전투 종료 시 자동 등록되며 7단계 티어(브론즈~그랜드마스터)가 적용됩니다.</li>
           <li><strong>Q. 업데이트되면 데이터가 초기화되나요?</strong> A. 아니요. 같은 주소에서 버전이 업데이트되어도 기존 골드, 잼, 무기, 파일럿 ID는 그대로 유지됩니다.</li>
         </ul>
       </article>
@@ -640,7 +663,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1207.39';
+      const GAME_VERSION = 'V1.1207.46';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1187,19 +1210,134 @@
       const EVO_COLORS = ['#38bdf8', '#22d3ee', '#34d399', '#a3e635', '#fbbf24', '#fb923c', '#f43f5e', '#ec4899', '#a855f7', '#818cf8'];
 
       const GLOBAL_POOL = Array.from({ length: 1000 }, (_, i) => {
-        const score = Math.max(40, Math.round(14500 * Math.pow(0.9942, i)));
+        const ratio = 1 - i / 999;
+        const stage = Math.max(1, Math.min(100, Math.round(1 + Math.pow(ratio, 1.55) * 99)));
+        const score = Math.max(350, Math.round(350 + Math.pow(ratio, 1.65) * 118000));
         return {
           name: `PILOT_${String(1000 + ((i * 73) % 8999))}`,
           score,
-          stage: Math.max(1, Math.min(12, Math.floor(score / 1100) + 1)),
-          kills: Math.max(5, Math.floor(score / 18)),
-          time: Math.max(15, Math.floor(score / 24)),
+          stage,
+          kills: Math.max(8, Math.floor(score / 28)),
+          time: Math.max(20, Math.floor(score / 38)),
           isUser: false
         };
       });
 
+      function getRankTier(rankNum) {
+        if (rankNum <= 10) return { label: '👑 GRANDMASTER', cls: 'text-amber-300 border-amber-400/50 bg-amber-500/20' };
+        if (rankNum <= 50) return { label: '💎 MASTER', cls: 'text-fuchsia-300 border-fuchsia-400/50 bg-fuchsia-500/20' };
+        if (rankNum <= 150) return { label: '💠 DIAMOND', cls: 'text-cyan-300 border-cyan-400/50 bg-cyan-500/20' };
+        if (rankNum <= 350) return { label: '🛡️ PLATINUM', cls: 'text-emerald-300 border-emerald-400/50 bg-emerald-500/20' };
+        if (rankNum <= 600) return { label: '🥇 GOLD', cls: 'text-yellow-300 border-yellow-400/50 bg-yellow-500/20' };
+        if (rankNum <= 850) return { label: '🥈 SILVER', cls: 'text-slate-200 border-slate-400/50 bg-slate-500/20' };
+        return { label: '🥉 BRONZE', cls: 'text-orange-300 border-orange-400/50 bg-orange-500/20' };
+      }
+
+      // ==========================================
+      // REAL-TIME GLOBAL RANKING (SUPABASE REST)
+      // ==========================================
+      // Paste your Supabase Project URL & Anon Key below to enable live cross-player ranking:
+      const SUPABASE_CONFIG = {
+        url: '',
+        anonKey: '',
+        table: 'neon_leaderboard'
+      };
+      let globalLiveRows = [];
+      let globalRankStatus = 'local'; // 'local' | 'syncing' | 'live'
+
+      function isSupabaseEnabled() {
+        return !!(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
+      }
+
+      async function syncGlobalLeaderboard(showFeedback = false) {
+        if (!isSupabaseEnabled()) {
+          globalRankStatus = 'local';
+          return false;
+        }
+        globalRankStatus = 'syncing';
+        if (el('rankLiveBadge')) {
+          el('rankLiveBadge').textContent = '⏳ SYNC';
+          el('rankLiveBadge').className = 'text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
+        }
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 8000);
+          const endpoint = `${SUPABASE_CONFIG.url.replace(/\/$/, '')}/rest/v1/${SUPABASE_CONFIG.table}?select=pilot_name,score,stage,kills,survival_time&order=score.desc&limit=1000`;
+          const res = await fetch(endpoint, {
+            headers: {
+              apikey: SUPABASE_CONFIG.anonKey,
+              Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`
+            },
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const rows = await res.json();
+          if (Array.isArray(rows)) {
+            const myName = String(saveData.pilotName || '').toUpperCase();
+            globalLiveRows = rows.map(r => ({
+              name: String(r.pilot_name || 'PILOT').slice(0, 16),
+              score: Number(r.score) || 0,
+              stage: Math.max(1, Number(r.stage) || 1),
+              kills: Math.max(0, Number(r.kills) || 0),
+              time: Math.max(0, Number(r.survival_time) || 0),
+              isUser: myName && String(r.pilot_name || '').toUpperCase() === myName
+            }));
+            globalRankStatus = 'live';
+            if (showFeedback) showToast('🌐 글로벌 랭킹 동기화 완료!');
+            if (state === 'LOBBY') renderLobby();
+            return true;
+          }
+        } catch (err) {
+          globalRankStatus = 'local';
+          if (showFeedback) showToast('⚠️ 오프라인: 로컬 랭킹 표시 중');
+        }
+        return false;
+      }
+
+      async function pushScoreToGlobalLeaderboard(entry) {
+        if (!isSupabaseEnabled() || !entry || !entry.name) return;
+        try {
+          const endpoint = `${SUPABASE_CONFIG.url.replace(/\/$/, '')}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=pilot_name`;
+          await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: SUPABASE_CONFIG.anonKey,
+              Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
+              Prefer: 'resolution=merge-duplicates,return=minimal'
+            },
+            body: JSON.stringify({
+              pilot_name: entry.name,
+              score: entry.score,
+              stage: entry.stage,
+              kills: entry.kills,
+              survival_time: entry.time,
+              updated_at: new Date().toISOString()
+            })
+          });
+          syncGlobalLeaderboard(false);
+        } catch (e) {}
+      }
+
       function getCombinedRanking() {
-        const all = [...GLOBAL_POOL, ...(saveData.userScores || [])];
+        const userList = (saveData.userScores || []).filter(r => r && typeof r.score === 'number');
+        const bestUser = userList.length ? userList.reduce((best, cur) => cur.score > best.score ? cur : best, userList[0]) : null;
+        if (isSupabaseEnabled() && globalLiveRows.length > 0) {
+          const map = new Map();
+          globalLiveRows.forEach(r => map.set(r.name.toUpperCase(), { ...r, isUser: bestUser ? r.name.toUpperCase() === bestUser.name.toUpperCase() : r.isUser }));
+          if (bestUser) {
+            const k = bestUser.name.toUpperCase();
+            const prev = map.get(k);
+            if (!prev || bestUser.score >= prev.score) {
+              map.set(k, { ...bestUser, isUser: true });
+            }
+          }
+          const arr = Array.from(map.values());
+          arr.sort((a, b) => b.score - a.score);
+          return arr.slice(0, 1000);
+        }
+        const all = [...GLOBAL_POOL, ...(bestUser ? [bestUser] : [])];
         all.sort((a, b) => b.score - a.score);
         return all.slice(0, 1000);
       }
@@ -1486,9 +1624,7 @@
         PLANET_THEMES.forEach((pl, i) => { if (d.planets[i]) pl.name = d.planets[i]; });
 
         // Update static labels in lobby
-        const coreLabels = document.querySelectorAll('#tab-core .card-premium div:first-child');
-        if (coreLabels[0]) coreLabels[0].textContent = d.bestTime;
-        if (coreLabels[1]) coreLabels[1].textContent = d.bestKills;
+
         const dailyLabel = document.querySelector('#btnDailyBonus div:first-child');
         if (dailyLabel) dailyLabel.textContent = d.daily;
         const coreH2 = document.querySelector('#tab-core #metaShopGrid') ? document.querySelector('#tab-core h2') : null;
@@ -1583,8 +1719,6 @@
         applyLanguage();
         el('lobbyGold').textContent = saveData.gold.toLocaleString();
         el('lobbyGems').textContent = saveData.gems.toLocaleString();
-        el('statBestTime').textContent = formatTime(saveData.bestTime);
-        el('statBestKills').textContent = saveData.bestKills.toLocaleString();
         el('vipBadge').classList.toggle('hidden', !saveData.vip);
 
         const now = Date.now();
@@ -1607,6 +1741,53 @@
           if (el('briefBossVal')) el('briefBossVal').textContent = (saveData.bossKills || 0).toLocaleString();
           if (el('briefWepLbl')) el('briefWepLbl').textContent = isKo ? '성채 장비 총합' : 'PLANET GEAR';
           if (el('briefWepVal')) el('briefWepVal').textContent = `LV.${totalWepLv}`;
+        }
+
+        // Render Live Ship & Pilot Stats Window in Lobby
+        {
+          const isKoStats = (saveData.lang || 'ko') === 'ko';
+          const skin = SKINS.find(s => s.id === saveData.activeSkin) || SKINS[0];
+          const vipMult = saveData.vip ? 1.3 : 1.0;
+          const conqCnt = saveData.conqueredPlanets ? saveData.conqueredPlanets.length : 0;
+          const conquestBonus = conqCnt * 0.02;
+          const rpgLv = saveData.rpgLv || 1;
+          const rpgMight = (rpgLv - 1) * 0.03;
+          const rpgHp = (rpgLv - 1) * 10;
+          const shipStage = Math.max(0, Math.min(9, saveData.shipStage || 0));
+          const shipGrade = Math.max(1, Math.min(10, saveData.shipGrade || 1));
+          const shipMightBonus = shipStage * 0.20 + (shipGrade - 1) * 0.04;
+          const shipHpBonus = shipStage * 25 + (shipGrade - 1) * 5;
+          const mightMult = 1 + (saveData.upgrades.might || 0) * 0.12 + conquestBonus + rpgMight + shipMightBonus;
+          const maxHp = 100 + (saveData.upgrades.vitality || 0) * 25 + rpgHp + shipHpBonus;
+          const magnetBase = Math.round(95 * (1 + (saveData.upgrades.magnet || 0) * 0.22) * (skin.id === 'valkyrie' ? 1.2 : 1));
+          const greedMult = (1 + (saveData.upgrades.greed || 0) * 0.20) * (skin.id === 'valkyrie' ? 1.25 : 1) * vipMult;
+          const critChance = 0.05 + (saveData.upgrades.crit || 0) * 0.06;
+          const baseHaste = 1 + (saveData.upgrades.cooldown || 0) * 0.08 + (skin.id === 'crimson' ? 0.12 : 0);
+          const pwrScore = Math.round(mightMult * 100 + maxHp * 0.4 + baseHaste * 50 + critChance * 200);
+
+          if (el('lobbyStatsTitle')) el('lobbyStatsTitle').textContent = isKoStats ? '📊 기체 · 파일럿 스텟' : '📊 SHIP & PILOT STATS';
+          if (el('lobbyStatsPowerBadge')) el('lobbyStatsPowerBadge').textContent = `PWR ${pwrScore.toLocaleString()}`;
+          if (el('lobbyStatsGrid')) {
+            const statItems = [
+              { icon: '⚔️', lbl: isKoStats ? '공격력 배율' : 'ATK MULT', val: isKoStats ? `${mightMult.toFixed(2)}배` : `×${mightMult.toFixed(2)}`, cls: 'text-rose-300' },
+              { icon: '❤️', lbl: isKoStats ? '최대 체력' : 'MAX HP', val: `${maxHp}`, cls: 'text-emerald-300' },
+              { icon: '⚡', lbl: isKoStats ? '연사 속도' : 'FIRE RATE', val: isKoStats ? `${baseHaste.toFixed(2)}배` : `×${baseHaste.toFixed(2)}`, cls: 'text-cyan-300' },
+              { icon: '🎯', lbl: isKoStats ? '치명타 확률' : 'CRIT RATE', val: `${Math.round(critChance * 100)}%`, cls: 'text-amber-300' },
+              { icon: '🧲', lbl: isKoStats ? '자석 거리' : 'MAGNET', val: `${magnetBase}m`, cls: 'text-purple-300' },
+              { icon: '🪙', lbl: isKoStats ? '골드 배율' : 'GOLD MULT', val: isKoStats ? `${greedMult.toFixed(2)}배` : `×${greedMult.toFixed(2)}`, cls: 'text-yellow-300' }
+            ];
+            el('lobbyStatsGrid').innerHTML = statItems.map(st => `
+              <div class="bg-slate-950/75 rounded-xl p-1.5 sm:p-2 border border-slate-800/80">
+                <div class="text-[9px] sm:text-[10px] text-slate-400 font-semibold truncate">${st.icon} ${st.lbl}</div>
+                <div class="font-display text-xs sm:text-sm font-black ${st.cls} mt-0.5 tabular-nums">${st.val}</div>
+              </div>
+            `).join('');
+          }
+          if (el('lobbyStatsBreakdown')) {
+            el('lobbyStatsBreakdown').textContent = isKoStats
+              ? `🎖️ 파일럿 LV.${rpgLv} (+${Math.round(rpgMight * 100)}% ATK) · 🚀 ${shipStage + 1}단계 ${shipGrade}등급 (+${Math.round(shipMightBonus * 100)}% ATK) · 🪐 정복 ${conqCnt} (+${conqCnt * 2}% ATK)`
+              : `🎖️ Pilot LV.${rpgLv} (+${Math.round(rpgMight * 100)}% ATK) · 🚀 STG ${shipStage + 1} GRD ${shipGrade} (+${Math.round(shipMightBonus * 100)}% ATK) · 🪐 ${conqCnt} Conquered (+${conqCnt * 2}% ATK)`;
+          }
         }
 
         // Meta Upgrades (6 - removed from UI, kept guarded)
@@ -1892,42 +2073,102 @@
           }
           PLANET_THEMES.forEach(pl => {
             const ok = conqSet.has(pl.id);
-            const cell = document.createElement('div');
-            cell.title = ok ? `${pl.id}. ${pl.name} (Conquered)` : `${pl.id}. ${pl.name} (Undiscovered)`;
-            cell.className = `aspect-square rounded-md flex items-center justify-center text-[9px] font-black border ${
-              ok ? 'border-white/50 text-white shadow' : 'bg-slate-900/70 border-slate-800 text-slate-600'
+            const thumb = getPlanetThumb(pl);
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.title = ok ? `LV.${pl.id} ${pl.name} (Conquered)` : `LV.${pl.id} ${pl.name} (Undiscovered)`;
+            cell.className = `relative rounded-lg p-1 flex flex-col items-center justify-center border transition ${
+              ok ? 'bg-slate-900/90 border-cyan-400/50 shadow-md hover:border-cyan-300' : 'bg-slate-950/80 border-slate-800/80 opacity-45 hover:opacity-75'
             }`;
-            if (ok) cell.style.background = pl.color;
-            cell.textContent = ok ? pl.id : '?';
+            cell.innerHTML = `
+              <img src="${thumb}" alt="${pl.name}" class="w-9 h-9 object-contain ${ok ? '' : 'grayscale brightness-50'}" />
+              <span class="text-[8px] font-black leading-none mt-0.5 ${ok ? 'text-cyan-200' : 'text-slate-500'}">LV.${pl.id}</span>
+              ${ok ? '' : '<span class="absolute top-0.5 right-0.5 text-[8px] opacity-80">🔒</span>'}
+            `;
+            cell.addEventListener('click', () => {
+              showToast(`🪐 LV.${pl.id} ${pl.name} · ${ok ? (isKoLang ? '✅ 정복 완료 (+2% 공격력)' : '✅ Conquered (+2% Might)') : (isKoLang ? '🔒 미정복 행성' : '🔒 Undiscovered')}`);
+            });
             cGrid.appendChild(cell);
           });
         }
 
 
 
-        // Render Top 1,000 Leaderboard (Top 30 + User's Ranks)
+        // Render Pinned My Rank Card + Top 1,000 Leaderboard
         if (el('lobbyPilotInput')) el('lobbyPilotInput').value = saveData.pilotName || 'PILOT-01';
+        if (el('rankLiveBadge')) {
+          if (globalRankStatus === 'live') {
+            el('rankLiveBadge').textContent = '🌐 LIVE';
+            el('rankLiveBadge').className = 'text-[9px] font-black px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          } else {
+            el('rankLiveBadge').textContent = isSupabaseEnabled() ? '🔄 READY' : '🏠 LOCAL';
+            el('rankLiveBadge').className = 'text-[9px] font-black px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+          }
+        }
+        const fullRank = getCombinedRanking();
+        const myIdx = fullRank.findIndex(r => r.isUser);
+        const myCard = el('myRankCard');
+        if (myCard) {
+          const isKoRank = (saveData.lang || 'ko') === 'ko';
+          if (myIdx >= 0) {
+            const myRow = fullRank[myIdx];
+            const rankNum = myIdx + 1;
+            const tier = getRankTier(rankNum);
+            const topPct = Math.max(0.1, +((rankNum / 1000) * 100).toFixed(1));
+            myCard.innerHTML = `
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[10px] font-black uppercase tracking-wider text-cyan-300">${isKoRank ? '📌 내 최고 순위' : '📌 MY BEST RANK'}</span>
+                <span class="text-[10px] font-black px-2 py-0.5 rounded-full border ${tier.cls}">${tier.label}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-baseline gap-2 min-w-0">
+                  <span class="font-display text-lg font-black text-white tabular-nums">#${rankNum.toLocaleString()} <span class="text-[11px] font-bold text-slate-400">/ 1,000</span></span>
+                  <span class="text-[11px] font-extrabold text-emerald-300">(${isKoRank ? `상위 ${topPct}%` : `TOP ${topPct}%`})</span>
+                </div>
+                <div class="text-right shrink-0 tabular-nums">
+                  <div class="text-sm font-black text-amber-300">${myRow.score.toLocaleString()} PTS</div>
+                  <div class="text-[10px] text-slate-300 font-bold">STG ${myRow.stage} · 💀 ${myRow.kills}</div>
+                </div>
+              </div>
+            `;
+          } else {
+            myCard.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-300">${isKoRank ? '📌 내 순위: 미등록' : '📌 MY RANK: UNRANKED'}</span>
+                <span class="text-[10px] text-cyan-300 font-bold">${isKoRank ? '행성 정박 또는 전투 종료 시 자동 등록' : 'Auto-saved on Planet Dock or Game Over'}</span>
+              </div>
+            `;
+          }
+        }
         const lbEl = el('leaderboardList');
         if (lbEl) {
-          const fullRank = getCombinedRanking();
           lbEl.innerHTML = '';
           const shown = new Set();
           fullRank.forEach((row, idx) => {
             if (idx < 30 || row.isUser) shown.add(idx);
           });
-          Array.from(shown).sort((a, b) => a - b).forEach(idx => {
+          const sortedIdxs = Array.from(shown).sort((a, b) => a - b);
+          sortedIdxs.forEach((idx, pos) => {
+            if (pos > 0 && idx - sortedIdxs[pos - 1] > 1) {
+              const sep = document.createElement('div');
+              sep.className = 'text-center text-[10px] font-black text-slate-500 py-0.5';
+              sep.textContent = '• • •';
+              lbEl.appendChild(sep);
+            }
             const row = fullRank[idx];
             const rankNum = idx + 1;
             const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : `#${rankNum}`;
+            const tier = getRankTier(rankNum);
             const div = document.createElement('div');
             div.className = `flex items-center justify-between px-3 py-2 rounded-lg text-xs ${
               row.isUser ? 'bg-cyan-500/25 border border-cyan-400/60' : 'bg-slate-900/75 border border-slate-800/80'
             }`;
             div.innerHTML = `
-              <div class="flex items-center gap-2.5 min-w-0">
+              <div class="flex items-center gap-2 min-w-0">
                 <span class="font-black w-10 text-center ${rankNum <= 3 ? 'text-amber-300' : row.isUser ? 'text-cyan-300' : 'text-slate-400'}">${medal}</span>
                 <span class="font-extrabold text-white truncate">${row.name}${row.isUser ? ' (YOU)' : ''}</span>
                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold">STG ${row.stage}</span>
+                <span class="hidden sm:inline-block text-[9px] px-1.5 py-0.5 rounded border ${tier.cls} font-bold">${tier.label}</span>
               </div>
               <div class="flex items-center gap-3 shrink-0 tabular-nums">
                 <span class="text-[11px] text-slate-400">💀 ${row.kills} · ${formatTime(row.time)}</span>
@@ -2171,7 +2412,7 @@
           ? String(customName).trim().slice(0, 16).toUpperCase()
           : (saveData.pilotName || generateUniqueDefaultPilotId());
         if (!saveData.pilotName) saveData.pilotName = name;
-        const score = Math.round(run.kills * 10 + run.time * 5 + run.stage * 200);
+        const score = Math.round(run.kills * 10 + run.time * 5 + run.stage * 450);
         if (!run.entryRef) {
           run.entryRef = { name, score, stage: run.stage, kills: run.kills, time: Math.floor(run.time), isUser: true, ts: Date.now() };
           saveData.userScores.push(run.entryRef);
@@ -2184,6 +2425,9 @@
         }
         saveData.userScores = saveData.userScores.sort((a, b) => b.score - a.score).slice(0, 30);
         writeSave();
+        const bestLocal = saveData.userScores[0];
+        if (bestLocal && bestLocal.score >= score) pushScoreToGlobalLeaderboard(bestLocal);
+        else if (run.entryRef) pushScoreToGlobalLeaderboard(run.entryRef);
         const combined = getCombinedRanking();
         const idx = combined.findIndex(r => r === run.entryRef || (r.isUser && r.ts === run.entryRef.ts));
         return { rank: idx >= 0 ? idx + 1 : 1001, score };
@@ -2191,6 +2435,7 @@
 
       function saveCurrentRun() {
         if (!run) return;
+        registerCurrentRunScore();
         const p = run.player;
         if (run.gold > 0) {
           saveData.gold += run.gold;
@@ -2248,6 +2493,245 @@
         updateHud();
         Sound.dash();
         showToast(`▶️ Resumed Stage ${run.stage} (LV.${run.player.level})!`);
+      }
+
+      function getWeaponStatDeltaText(wId, curLv, isMax, might = 1) {
+        const nextLv = isMax ? curLv : curLv + 1;
+        const dmgVal = (base, step, lv) => Math.round((base + lv * step) * might);
+        const fmtDelta = (label, a, b, unit = '') => {
+          const diff = +(b - a).toFixed(2);
+          if (curLv <= 0) return `${label} ${b}${unit}`;
+          if (isMax) return `MAX · ${label} ${a}${unit}`;
+          return diff === 0 ? `${label} ${b}${unit}` : `${label} ${a}→${b}${unit} (${diff > 0 ? '+' : ''}${diff}${unit})`;
+        };
+        if (wId === 'pulse') {
+          const d1 = dmgVal(12, 0.9, curLv), d2 = dmgVal(12, 0.9, nextLv);
+          const s1 = Math.min(5, 1 + Math.floor(curLv / 22)), s2 = Math.min(5, 1 + Math.floor(nextLv / 22));
+          const c1 = +Math.max(0.26, 0.72 - curLv * 0.0046).toFixed(2), c2 = +Math.max(0.26, 0.72 - nextLv * 0.0046).toFixed(2);
+          return `${fmtDelta('DMG', d1, d2)} · ${s1 !== s2 ? `${s1}→${s2}발` : `${s2}발`} · 쿨 ${c2}s`;
+        }
+        if (wId === 'orbit') {
+          const d1 = dmgVal(11, 0.85, curLv), d2 = dmgVal(11, 0.85, nextLv);
+          const n1 = Math.min(8, 1 + Math.floor((curLv + 12) / 14)), n2 = Math.min(8, 1 + Math.floor((nextLv + 12) / 14));
+          return `${fmtDelta('DMG', d1, d2)} · ${n1 !== n2 ? `${n1}→${n2}개` : `${n2}개`}`;
+        }
+        if (wId === 'chain') {
+          const d1 = dmgVal(15, 1.1, curLv), d2 = dmgVal(15, 1.1, nextLv);
+          const ch1 = Math.min(9, 2 + Math.floor(curLv / 14)), ch2 = Math.min(9, 2 + Math.floor(nextLv / 14));
+          const c2 = +Math.max(0.95, 1.95 - nextLv * 0.01).toFixed(2);
+          return `${fmtDelta('DMG', d1, d2)} · ${ch1 !== ch2 ? `${ch1}→${ch2}연쇄` : `${ch2}연쇄`} · 쿨 ${c2}s`;
+        }
+        if (wId === 'nova') {
+          const d1 = dmgVal(18, 1.25, curLv), d2 = dmgVal(18, 1.25, nextLv);
+          const r1 = Math.round(Math.min(275, 125 + curLv * 1.5)), r2 = Math.round(Math.min(275, 125 + nextLv * 1.5));
+          return `${fmtDelta('DMG', d1, d2)} · ${fmtDelta('반경', r1, r2)}`;
+        }
+        if (wId === 'missile') {
+          const d1 = dmgVal(24, 1.45, curLv), d2 = dmgVal(24, 1.45, nextLv);
+          const n1 = Math.min(5, 1 + Math.floor(curLv / 24)), n2 = Math.min(5, 1 + Math.floor(nextLv / 24));
+          const c2 = +Math.max(0.95, 2.15 - nextLv * 0.012).toFixed(2);
+          return `${fmtDelta('DMG', d1, d2)} · ${n1 !== n2 ? `${n1}→${n2}발` : `${n2}발`} · 쿨 ${c2}s`;
+        }
+        if (wId === 'laser') {
+          const d1 = dmgVal(22, 1.4, curLv), d2 = dmgVal(22, 1.4, nextLv);
+          const w1 = Math.round(Math.min(34, 14 + curLv * 0.2)), w2 = Math.round(Math.min(34, 14 + nextLv * 0.2));
+          const c2 = +Math.max(1.2, 2.5 - nextLv * 0.013).toFixed(2);
+          return `${fmtDelta('DMG', d1, d2)} · 폭 ${w1 === w2 ? w2 : `${w1}→${w2}`} · 쿨 ${c2}s`;
+        }
+        if (wId === 'drone') {
+          const d1 = dmgVal(9, 0.7, curLv), d2 = dmgVal(9, 0.7, nextLv);
+          const n1 = curLv >= 60 ? 3 : curLv >= 25 ? 2 : 1, n2 = nextLv >= 60 ? 3 : nextLv >= 25 ? 2 : 1;
+          const c2 = +Math.max(0.22, 0.56 - nextLv * 0.0034).toFixed(2);
+          return `${fmtDelta('DMG', d1, d2)} · ${n1 !== n2 ? `${n1}→${n2}기` : `${n2}기`} · 쿨 ${c2}s`;
+        }
+        if (wId === 'meteor') {
+          const d1 = dmgVal(24, 1.35, curLv), d2 = dmgVal(24, 1.35, nextLv);
+          const dot1 = dmgVal(9, 0.65, curLv), dot2 = dmgVal(9, 0.65, nextLv);
+          return `${fmtDelta('충격', d1, d2)} · ${fmtDelta('화상', dot1, dot2)}`;
+        }
+        if (wId === 'frost') {
+          const d1 = dmgVal(14, 0.95, curLv), d2 = dmgVal(14, 0.95, nextLv);
+          const n1 = Math.min(5, 1 + Math.floor(curLv / 24)), n2 = Math.min(5, 1 + Math.floor(nextLv / 24));
+          const p1 = Math.min(8, 2 + Math.floor(curLv / 16)), p2 = Math.min(8, 2 + Math.floor(nextLv / 16));
+          return `${fmtDelta('DMG', d1, d2)} · ${n1 !== n2 ? `${n1}→${n2}발` : `${n2}발`} · 관통 ${p1 === p2 ? p2 : `${p1}→${p2}`}`;
+        }
+        const d1 = dmgVal(10, 0.75, curLv), d2 = dmgVal(10, 0.75, nextLv);
+        const r1 = Math.round(Math.min(145, 80 + curLv * 0.65)), r2 = Math.round(Math.min(145, 80 + nextLv * 0.65));
+        return `${fmtDelta('DMG', d1, d2)} · ${fmtDelta('반경', r1, r2)}`;
+      }
+
+      let wheelAnimId = null;
+      function spinWeaponRoulette(pick, oldLv, newLv, might, onFinish) {
+        const modal = el('weaponWheelModal');
+        const canvas = el('wheelCanvas');
+        const resBox = el('wheelResultBox');
+        const btn = el('btnWheelConfirm');
+        if (!modal || !canvas) { if (onFinish) onFinish(); return; }
+
+        modal.classList.remove('hidden');
+        resBox.innerHTML = '<span class="text-xs font-bold text-cyan-300 animate-pulse">🎡 룰렛 회전 중...</span>';
+        btn.disabled = true;
+        btn.className = 'w-full py-2.5 rounded-xl font-black text-sm bg-slate-800 text-slate-500 cursor-not-allowed transition';
+        btn.textContent = '⏳ 추첨 중...';
+
+        const wctx = canvas.getContext('2d');
+        const cx = canvas.width / 2, cy = canvas.height / 2, R = 124;
+        const winIdx = WEAPON_DEFS.findIndex(w => w.id === pick.id);
+        const n = WEAPON_DEFS.length;
+        const slice = (Math.PI * 2) / n;
+        const wedgeColors = [
+          ['#0284c7', '#38bdf8'], ['#059669', '#34d399'], ['#ca8a04', '#facc15'],
+          ['#dc2626', '#fb7185'], ['#7c3aed', '#a78bfa'], ['#db2777', '#f472b6'],
+          ['#16a34a', '#4ade80'], ['#ea580c', '#fb923c'], ['#0891b2', '#22d3ee'],
+          ['#4f46e5', '#818cf8']
+        ];
+
+        // Pointer is on the left (Math.PI). Land cleanly inside winning wedge!
+        const jitter = (Math.random() - 0.5) * slice * 0.48;
+        const targetMod = Math.PI - (winIdx * slice + slice / 2) + jitter;
+        const startRot = 0;
+        const totalRot = Math.PI * 2 * 5 + ((targetMod % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const dur = 2600;
+        const tStart = performance.now();
+        let lastSeg = -1;
+
+        function drawWheel(rot, ledPhase, done) {
+          wctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          // Outer emerald/cyan rim with 20 LED bulbs
+          wctx.save();
+          wctx.beginPath();
+          wctx.arc(cx, cy, R + 20, 0, Math.PI * 2);
+          wctx.fillStyle = '#0f172a';
+          wctx.fill();
+          wctx.lineWidth = 4;
+          wctx.strokeStyle = '#22d3ee';
+          wctx.stroke();
+
+          wctx.beginPath();
+          wctx.arc(cx, cy, R + 8, 0, Math.PI * 2);
+          wctx.lineWidth = 5;
+          wctx.strokeStyle = '#ec4899';
+          wctx.stroke();
+
+          for (let b = 0; b < 20; b++) {
+            const ba = (b / 20) * Math.PI * 2 + rot * 0.15;
+            const bx = cx + Math.cos(ba) * (R + 14);
+            const by = cy + Math.sin(ba) * (R + 14);
+            const lit = (b + ledPhase) % 2 === 0;
+            wctx.beginPath();
+            wctx.arc(bx, by, 3.6, 0, Math.PI * 2);
+            wctx.fillStyle = lit ? '#fef08a' : '#334155';
+            wctx.fill();
+          }
+
+          // Rotating wedges
+          wctx.save();
+          wctx.translate(cx, cy);
+          wctx.rotate(rot);
+          for (let i = 0; i < n; i++) {
+            const a0 = i * slice, a1 = a0 + slice, amid = a0 + slice / 2;
+            const [cDark, cLight] = wedgeColors[i % wedgeColors.length];
+            const grad = wctx.createRadialGradient(0, 0, 18, 0, 0, R);
+            grad.addColorStop(0, cDark);
+            grad.addColorStop(1, cLight);
+            wctx.beginPath();
+            wctx.moveTo(0, 0);
+            wctx.arc(0, 0, R, a0, a1);
+            wctx.closePath();
+            wctx.fillStyle = grad;
+            wctx.fill();
+            wctx.lineWidth = 2;
+            wctx.strokeStyle = '#0f172a';
+            wctx.stroke();
+
+            if (done && i === winIdx) {
+              wctx.save();
+              wctx.fillStyle = 'rgba(255,255,255,0.22)';
+              wctx.fill();
+              wctx.restore();
+            }
+
+            // Icon & short name
+            wctx.save();
+            wctx.rotate(amid);
+            wctx.textAlign = 'center';
+            wctx.textBaseline = 'middle';
+            wctx.font = '18px sans-serif';
+            wctx.fillText(WEAPON_DEFS[i].icon, R * 0.72, 0);
+            wctx.font = '900 9px Inter, sans-serif';
+            wctx.fillStyle = '#ffffff';
+            wctx.strokeStyle = 'rgba(15,23,42,0.85)';
+            wctx.lineWidth = 2.5;
+            const shortName = WEAPON_DEFS[i].name.slice(0, 6);
+            wctx.strokeText(shortName, R * 0.44, 0);
+            wctx.fillText(shortName, R * 0.44, 0);
+            wctx.restore();
+          }
+          wctx.restore();
+
+          // Center Hub
+          wctx.beginPath();
+          wctx.arc(cx, cy, 32, 0, Math.PI * 2);
+          wctx.fillStyle = '#0f172a';
+          wctx.fill();
+          wctx.lineWidth = 3;
+          wctx.strokeStyle = '#fbbf24';
+          wctx.stroke();
+          wctx.textAlign = 'center';
+          wctx.textBaseline = 'middle';
+          wctx.fillStyle = '#fde047';
+          wctx.font = '900 11px Inter, sans-serif';
+          wctx.fillText('🎰 +1 LV', cx, cy);
+
+          // Left-side Pointer Arrow
+          wctx.save();
+          wctx.translate(cx - R - 26, cy);
+          wctx.beginPath();
+          wctx.moveTo(22, 0);
+          wctx.lineTo(-4, -14);
+          wctx.lineTo(-4, 14);
+          wctx.closePath();
+          wctx.fillStyle = '#f43f5e';
+          wctx.fill();
+          wctx.lineWidth = 2.5;
+          wctx.strokeStyle = '#fef08a';
+          wctx.stroke();
+          wctx.restore();
+          wctx.restore();
+        }
+
+        if (wheelAnimId) cancelAnimationFrame(wheelAnimId);
+        function step(now) {
+          const t = Math.min(1, (now - tStart) / dur);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const curRot = startRot + totalRot * ease;
+          const seg = Math.floor((curRot / slice));
+          if (seg !== lastSeg && t < 0.98) {
+            lastSeg = seg;
+            if (typeof Sound !== 'undefined' && Sound.shoot) Sound.shoot();
+          }
+          const ledPhase = Math.floor((now - tStart) / 140);
+          drawWheel(curRot, ledPhase, t >= 1);
+          if (t < 1) {
+            wheelAnimId = requestAnimationFrame(step);
+          } else {
+            if (typeof Sound !== 'undefined' && Sound.levelUp) Sound.levelUp();
+            const statLine = getWeaponStatDeltaText(pick.id, oldLv, newLv >= pick.max, might);
+            resBox.innerHTML = `
+              <div class="text-sm font-black text-amber-300">🎉 ${pick.icon} ${pick.name} <span class="text-cyan-300">LV.${oldLv} → LV.${newLv}</span></div>
+              <div class="text-[11px] font-bold text-emerald-300 mt-0.5">📈 ${statLine}</div>
+            `;
+            btn.disabled = false;
+            btn.className = 'w-full py-2.5 rounded-xl font-black text-sm bg-gradient-to-r from-amber-400 to-cyan-400 text-slate-950 shadow-lg neon-btn cursor-pointer';
+            btn.textContent = '✅ 확인';
+            btn.onclick = () => {
+              modal.classList.add('hidden');
+              if (onFinish) onFinish();
+            };
+          }
+        }
+        wheelAnimId = requestAnimationFrame(step);
       }
 
       function openPlanetBase(clearedStage, bonusGold, planetName) {
@@ -2311,11 +2795,15 @@
             const avail = WEAPON_DEFS.filter(w => run.weapons[w.id] < w.max);
             if (!avail.length) return false;
             const pick = avail[Math.floor(Math.random() * avail.length)];
-            run.weapons[pick.id]++;
-            saveData.planetWeapons[pick.id] = run.weapons[pick.id];
+            const oldLv = run.weapons[pick.id] || 0;
+            run.weapons[pick.id] = oldLv + 1;
+            const newLv = run.weapons[pick.id];
+            saveData.planetWeapons[pick.id] = newLv;
             writeSave();
             spawnFlyingShipPart(pick.id, pick.icon);
-            showToast(`💾 ${pick.name} LV.${run.weapons[pick.id]}`);
+            spinWeaponRoulette(pick, oldLv, newLv, run.player.might || 1, () => {
+              showToast(`💾 ${pick.name} LV.${newLv}`);
+            });
           }}
         ];
 
@@ -2427,6 +2915,7 @@
                     <span class="text-[10px] font-black shrink-0 ${isMax ? 'text-amber-300' : isOwned ? 'text-cyan-300' : 'text-slate-400'}">LV.${cur}/${w.max}</span>
                   </div>
                   <p class="text-[10px] text-slate-300 leading-snug">${w.desc}</p>
+                  <p class="text-[10px] font-bold text-emerald-300 mt-0.5 leading-snug">📈 ${getWeaponStatDeltaText(w.id, cur, isMax, run.player.might || 1)}</p>
                 </div>
                 <span class="shrink-0 mt-0.5 px-2 py-1 rounded-lg text-[11px] font-black tabular-nums ${
                   isMax ? 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
@@ -2542,6 +3031,106 @@
           isSolar: i % 10 === 9
         };
       });
+      const PLANET_THUMB_CACHE = {};
+      function drawPlanetVisual(pctx, pl, r, rot = 0.25, showWarpRing = false, tNow = 0) {
+        pctx.save();
+        if (pl.isSolar) {
+          const corona = pctx.createRadialGradient(0, 0, r * 0.85, 0, 0, r * 1.48);
+          corona.addColorStop(0, pl.rim + '88');
+          corona.addColorStop(0.55, pl.color + '33');
+          corona.addColorStop(1, 'rgba(0,0,0,0)');
+          pctx.fillStyle = corona;
+          pctx.beginPath();
+          pctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+          pctx.fill();
+        }
+        if (pl.hasRing) {
+          pctx.save();
+          pctx.rotate(pl.ringTilt || 0.3);
+          pctx.strokeStyle = pl.rim;
+          pctx.globalAlpha = 0.45;
+          pctx.lineWidth = Math.max(2.5, r * 0.085);
+          pctx.beginPath();
+          pctx.ellipse(0, 0, r * 1.62, r * 0.36, 0, Math.PI, Math.PI * 2);
+          pctx.stroke();
+          pctx.restore();
+        }
+        if (showWarpRing) {
+          pctx.strokeStyle = pl.rim;
+          pctx.lineWidth = 2.5;
+          pctx.setLineDash([10, 8]);
+          pctx.beginPath();
+          pctx.arc(0, 0, r + 16, tNow * 0.5, tNow * 0.5 + Math.PI * 2);
+          pctx.stroke();
+          pctx.setLineDash([]);
+        }
+        pctx.save();
+        pctx.beginPath();
+        pctx.arc(0, 0, r, 0, Math.PI * 2);
+        pctx.clip();
+        pctx.fillStyle = pl.color;
+        pctx.fillRect(-r, -r, r * 2, r * 2);
+
+        const seed = (pl.id || 1) * 17;
+        const shiftX = (rot * r * 2) - r;
+        pctx.fillStyle = pl.accent;
+        pctx.globalAlpha = 0.65;
+        if (pl.style === 'banded') {
+          for (let b = -3; b <= 3; b++) {
+            const by = b * (r * 0.24);
+            pctx.fillRect(-r, by + Math.sin(rot * Math.PI * 2 + b + seed) * (r * 0.045), r * 2, r * 0.12);
+          }
+        } else if (pl.style === 'crater') {
+          for (let c = 0; c < 6; c++) {
+            const cx = (((c * 58 + seed + shiftX + r * 2) % (r * 2.4)) - r * 1.2);
+            const cy = (((c * 43 + seed * 3) % Math.max(10, r * 1.2))) - r * 0.6;
+            pctx.beginPath(); pctx.arc(cx, cy, Math.max(2, r * (0.08 + (c % 3) * 0.045)), 0, Math.PI * 2); pctx.fill();
+          }
+        } else if (pl.style === 'lava') {
+          pctx.strokeStyle = pl.rim; pctx.lineWidth = Math.max(1.5, r * 0.035);
+          for (let l = -2; l <= 2; l++) {
+            const lx = (((l * 55 + seed + shiftX + r * 2) % (r * 2.2)) - r * 1.1);
+            pctx.beginPath(); pctx.moveTo(lx, -r); pctx.lineTo(lx + r * 0.2, 0); pctx.lineTo(lx - r * 0.12, r); pctx.stroke();
+          }
+        } else {
+          for (let k = 0; k < 5; k++) {
+            const kx = (((k * 65 + seed + shiftX + r * 2) % (r * 2.4)) - r * 1.2);
+            const ky = (((k * 47 + seed * 2) % Math.max(10, r * 1.1))) - r * 0.55;
+            pctx.beginPath(); pctx.ellipse(kx, ky, r * 0.22, r * 0.13, 0.3 + (seed % 5) * 0.2, 0, Math.PI * 2); pctx.fill();
+          }
+        }
+        pctx.globalAlpha = 1;
+        const shade = pctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.15, 0, 0, r);
+        shade.addColorStop(0, 'rgba(255,255,255,0.24)');
+        shade.addColorStop(0.55, 'rgba(0,0,0,0.08)');
+        shade.addColorStop(1, 'rgba(5,7,17,0.88)');
+        pctx.fillStyle = shade;
+        pctx.fillRect(-r, -r, r * 2, r * 2);
+        pctx.restore();
+
+        if (pl.hasRing) {
+          pctx.save();
+          pctx.rotate(pl.ringTilt || 0.3);
+          pctx.strokeStyle = pl.rim;
+          pctx.globalAlpha = 0.85;
+          pctx.lineWidth = Math.max(2.5, r * 0.085);
+          pctx.beginPath();
+          pctx.ellipse(0, 0, r * 1.62, r * 0.36, 0, 0, Math.PI);
+          pctx.stroke();
+          pctx.restore();
+        }
+        pctx.restore();
+      }
+      function getPlanetThumb(pl) {
+        if (PLANET_THUMB_CACHE[pl.id]) return PLANET_THUMB_CACHE[pl.id];
+        const c = document.createElement('canvas');
+        c.width = 72; c.height = 72;
+        const cctx = c.getContext('2d');
+        cctx.translate(36, 36);
+        drawPlanetVisual(cctx, pl, 19, ((pl.id * 0.17) % 1), false, 0);
+        PLANET_THUMB_CACHE[pl.id] = c.toDataURL('image/png');
+        return PLANET_THUMB_CACHE[pl.id];
+      }
       let stageBannerTimer = null;
       function spawnNextPlanet() {
         if (!run) return;
@@ -2576,7 +3165,8 @@
             isBoss: false,
             flash: 0,
             slow: 0,
-            lv: Math.max(1, run.stage * 3),
+            variant: ENEMY_VARIANTS[(Math.max(1, run.stage) - 1 + i * 7) % 100],
+            lv: Math.max(1, run.stage),
             planetGuard: true
           });
         }
@@ -2676,19 +3266,185 @@
         run.texts.push({ x, y, text, color, life: 0.65 });
       }
 
-      const ENEMY_COLORS = ['#22d3ee', '#38bdf8', '#34d399', '#a3e635', '#fbbf24', '#fb923c', '#f43f5e', '#ec4899', '#a855f7', '#818cf8'];
+      const ENEMY_PALETTES = [
+        { body: '#1e293b', armor: '#334155', glow: '#22d3ee', eye: '#fde047' }, // Plasma Cyan
+        { body: '#14532d', armor: '#166534', glow: '#4ade80', eye: '#fef08a' }, // Toxic Bio
+        { body: '#4c1d95', armor: '#6d28d9', glow: '#c084fc', eye: '#38bdf8' }, // Void Kraken
+        { body: '#7f1d1d', armor: '#991b1b', glow: '#fb7185', eye: '#fde047' }, // Crimson Xeno
+        { body: '#78350f', armor: '#92400e', glow: '#fbbf24', eye: '#ef4444' }, // Solar Scarab
+        { body: '#831843', armor: '#9d174d', glow: '#f472b6', eye: '#67e8f9' }, // Nebula Hive
+        { body: '#1e3a8a', armor: '#1d4ed8', glow: '#60a5fa', eye: '#f43f5e' }, // Abyssal Drone
+        { body: '#365314', armor: '#4d7c0f', glow: '#a3e635', eye: '#fb923c' }, // Acid Mantis
+        { body: '#312e81', armor: '#4338ca', glow: '#818cf8', eye: '#34d399' }, // Astral Obelisk
+        { body: '#581c87', armor: '#7e22ce', glow: '#e879f9', eye: '#fde047' }  // Eldritch Eye
+      ];
+      const ENEMY_ARCHETYPES = [
+        'xeno', 'saucer', 'kraken', 'interceptor', 'mantis',
+        'obelisk', 'leviathan', 'scarab', 'beholder', 'seraph'
+      ];
       const ENEMY_VARIANTS = Array.from({ length: 100 }, (_, idx) => {
-        const hull = idx % 3 === 0 ? 'scout' : idx % 3 === 1 ? 'cruiser' : 'fighter';
+        const arch = ENEMY_ARCHETYPES[idx % 10];
+        const pal = ENEMY_PALETTES[(idx + Math.floor(idx / 10) * 3) % 10];
+        const tierEvo = Math.floor(idx / 10); // 0..9 evolution complexity
+        const isMonster = ['xeno', 'kraken', 'mantis', 'leviathan', 'beholder'].includes(arch);
+        const hull = (arch === 'scarab' || arch === 'leviathan' || arch === 'beholder') ? 'cruiser'
+          : (arch === 'interceptor' || arch === 'mantis' || arch === 'seraph') ? 'fighter' : 'scout';
         return {
           id: idx,
+          lv: idx + 1,
+          arch,
+          isMonster,
           hull,
-          color: ENEMY_COLORS[idx % ENEMY_COLORS.length],
-          wingStyle: idx % 5,        // 0: clean, 1: twin-fin, 2: shield-ring, 3: heavy-pods, 4: spike-prow
-          scale: 0.88 + (idx % 7) * 0.07,
-          hpMult: 0.9 + (idx % 10) * 0.06,
-          spdMult: 0.9 + ((idx * 3) % 10) * 0.04
+          pal,
+          color: pal.glow,
+          tierEvo,
+          scale: 0.90 + (idx % 6) * 0.055 + tierEvo * 0.015,
+          hpMult: 0.9 + (idx % 10) * 0.055,
+          spdMult: 0.92 + ((idx * 3) % 10) * 0.035
         };
       });
+
+      const ENEMY_SPRITE_CACHE = new Array(100);
+      function getEnemySprite(variant) {
+        if (!variant) return Sprites.enemy;
+        const idx = variant.id;
+        if (ENEMY_SPRITE_CACHE[idx]) return ENEMY_SPRITE_CACHE[idx];
+        const c = document.createElement('canvas');
+        c.width = 112; c.height = 112;
+        const g = c.getContext('2d');
+        g.translate(56, 56);
+        const { arch, pal, tierEvo } = variant;
+        const spikes = 2 + (tierEvo % 4);
+
+        g.lineJoin = 'round';
+        g.lineCap = 'round';
+        g.shadowColor = pal.glow;
+        g.shadowBlur = 8;
+
+        if (arch === 'xeno') {
+          // Chitinous claws & alien carapace
+          g.strokeStyle = pal.glow; g.lineWidth = 3.5;
+          for (const s of [-1, 1]) {
+            g.beginPath(); g.moveTo(s * 14, -8); g.quadraticCurveTo(s * 38, -28, s * 24, -44); g.stroke();
+            g.beginPath(); g.moveTo(s * 18, 8); g.lineTo(s * 34, 22); g.stroke();
+          }
+          g.fillStyle = pal.body; g.strokeStyle = pal.armor; g.lineWidth = 2.5;
+          g.beginPath(); g.ellipse(0, 2, 18, 28, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = pal.armor;
+          for (let r = -14; r <= 14; r += 9) { g.fillRect(-10, r, 20, 4); }
+          g.fillStyle = pal.eye;
+          g.beginPath(); g.arc(-7, -14, 3.2, 0, Math.PI * 2); g.arc(7, -14, 3.2, 0, Math.PI * 2); g.fill();
+        } else if (arch === 'kraken') {
+          // Tentacled void monster
+          g.strokeStyle = pal.glow; g.lineWidth = 3;
+          const tCount = 4 + (tierEvo >= 5 ? 2 : 0);
+          for (let i = 0; i < tCount; i++) {
+            const a = (i / tCount) * Math.PI + 0.2;
+            const sx = Math.cos(a) * 14, sy = Math.sin(a) * 12 + 8;
+            g.beginPath(); g.moveTo(sx, sy);
+            g.quadraticCurveTo(sx * 2.1, sy + 16, sx * 1.6, sy + 32); g.stroke();
+          }
+          g.fillStyle = pal.body; g.strokeStyle = pal.glow; g.lineWidth = 2.5;
+          g.beginPath(); g.arc(0, -6, 22, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = pal.eye;
+          for (let e = -1; e <= 1; e++) {
+            g.beginPath(); g.arc(e * 8, -8 + Math.abs(e) * 3, e === 0 ? 4.5 : 3, 0, Math.PI * 2); g.fill();
+          }
+        } else if (arch === 'mantis') {
+          // Insectoid alien predator with translucent wings
+          g.fillStyle = pal.glow + '44'; g.strokeStyle = pal.glow; g.lineWidth = 2;
+          for (const s of [-1, 1]) {
+            g.beginPath(); g.ellipse(s * 24, 6, 18, 9, s * 0.45, 0, Math.PI * 2); g.fill(); g.stroke();
+          }
+          g.fillStyle = pal.body; g.strokeStyle = pal.armor; g.lineWidth = 2.5;
+          g.beginPath(); g.moveTo(0, -32); g.lineTo(14, -4); g.lineTo(8, 28); g.lineTo(-8, 28); g.lineTo(-14, -4); g.closePath(); g.fill(); g.stroke();
+          g.strokeStyle = pal.eye; g.lineWidth = 3;
+          g.beginPath(); g.moveTo(-6, -24); g.lineTo(-16, -38); g.moveTo(6, -24); g.lineTo(16, -38); g.stroke();
+          g.fillStyle = pal.eye;
+          g.beginPath(); g.arc(-6, -15, 3.5, 0, Math.PI * 2); g.arc(6, -15, 3.5, 0, Math.PI * 2); g.fill();
+        } else if (arch === 'leviathan') {
+          // Armored magma/bio beast
+          g.fillStyle = pal.armor; g.strokeStyle = pal.glow; g.lineWidth = 2.5;
+          for (let i = 0; i < spikes; i++) {
+            const yOff = -16 + i * 11;
+            g.beginPath(); g.moveTo(-26, yOff); g.lineTo(-14, yOff - 5); g.lineTo(-14, yOff + 5); g.closePath(); g.fill(); g.stroke();
+            g.beginPath(); g.moveTo(26, yOff); g.lineTo(14, yOff - 5); g.lineTo(14, yOff + 5); g.closePath(); g.fill(); g.stroke();
+          }
+          g.fillStyle = pal.body;
+          g.beginPath(); g.moveTo(0, -34); g.lineTo(20, -6); g.lineTo(14, 30); g.lineTo(-14, 30); g.lineTo(-20, -6); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = pal.eye;
+          g.beginPath(); g.moveTo(-9, -16); g.lineTo(-3, -10); g.lineTo(-9, -8); g.closePath(); g.fill();
+          g.beginPath(); g.moveTo(9, -16); g.lineTo(3, -10); g.lineTo(9, -8); g.closePath(); g.fill();
+        } else if (arch === 'beholder') {
+          // Floating eldritch eye monster
+          g.strokeStyle = pal.glow; g.lineWidth = 2.5;
+          const stalks = 6 + (tierEvo % 3) * 2;
+          for (let i = 0; i < stalks; i++) {
+            const a = (i / stalks) * Math.PI * 2;
+            g.beginPath(); g.moveTo(Math.cos(a) * 18, Math.sin(a) * 18);
+            g.lineTo(Math.cos(a) * 36, Math.sin(a) * 36); g.stroke();
+            g.fillStyle = pal.eye;
+            g.beginPath(); g.arc(Math.cos(a) * 37, Math.sin(a) * 37, 3, 0, Math.PI * 2); g.fill();
+          }
+          g.fillStyle = pal.body; g.strokeStyle = pal.armor; g.lineWidth = 3;
+          g.beginPath(); g.arc(0, 0, 22, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = pal.eye;
+          g.beginPath(); g.arc(0, 0, 10, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#050711';
+          g.beginPath(); g.ellipse(0, 0, 3.5, 8, 0, 0, Math.PI * 2); g.fill();
+        } else if (arch === 'saucer') {
+          // Alien UFO Saucer
+          g.fillStyle = pal.body; g.strokeStyle = pal.glow; g.lineWidth = 2.5;
+          g.beginPath(); g.ellipse(0, 2, 34, 15, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = pal.armor;
+          g.beginPath(); g.arc(0, -4, 15, Math.PI, 0); g.fill(); g.stroke();
+          g.fillStyle = pal.eye;
+          for (let l = -2; l <= 2; l++) {
+            g.beginPath(); g.arc(l * 11, 3 + Math.abs(l) * 1.2, 2.6, 0, Math.PI * 2); g.fill();
+          }
+        } else if (arch === 'interceptor') {
+          // Swept alien blade fighter
+          g.fillStyle = pal.body; g.strokeStyle = pal.glow; g.lineWidth = 2.5;
+          g.beginPath();
+          g.moveTo(0, -34); g.lineTo(12, -10); g.lineTo(36, -24); g.lineTo(24, 16);
+          g.lineTo(8, 28); g.lineTo(0, 14); g.lineTo(-8, 28); g.lineTo(-24, 16);
+          g.lineTo(-36, -24); g.lineTo(-12, -10); g.closePath();
+          g.fill(); g.stroke();
+          g.fillStyle = pal.eye;
+          g.beginPath(); g.ellipse(0, -10, 4, 9, 0, 0, Math.PI * 2); g.fill();
+        } else if (arch === 'obelisk') {
+          // Ancient geometric alien monolith
+          g.strokeStyle = pal.glow; g.lineWidth = 2;
+          g.beginPath(); g.arc(0, 0, 32, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = pal.body; g.strokeStyle = pal.armor; g.lineWidth = 2.5;
+          g.beginPath(); g.moveTo(0, -34); g.lineTo(24, 0); g.lineTo(0, 34); g.lineTo(-24, 0); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = pal.eye;
+          g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.fill();
+        } else if (arch === 'scarab') {
+          // Heavy alien beetle warship
+          g.fillStyle = pal.armor; g.strokeStyle = pal.glow; g.lineWidth = 2.5;
+          for (const s of [-1, 1]) {
+            g.beginPath(); g.moveTo(s * 12, -18); g.lineTo(s * 24, -36); g.lineTo(s * 18, -14); g.closePath(); g.fill(); g.stroke();
+            g.fillRect(s * 20 - 4, -4, 8, 22);
+          }
+          g.fillStyle = pal.body;
+          g.beginPath(); g.ellipse(0, 4, 20, 26, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = pal.eye;
+          g.beginPath(); g.arc(0, -6, 6, 0, Math.PI * 2); g.fill();
+        } else {
+          // Crystal seraph alien mothership
+          g.fillStyle = pal.glow + '55'; g.strokeStyle = pal.glow; g.lineWidth = 2;
+          for (const s of [-1, 1]) {
+            g.beginPath(); g.moveTo(s * 10, -8); g.lineTo(s * 38, -18); g.lineTo(s * 30, 12); g.lineTo(s * 10, 8); g.closePath(); g.fill(); g.stroke();
+          }
+          g.fillStyle = pal.body; g.strokeStyle = pal.eye; g.lineWidth = 2.5;
+          g.beginPath(); g.moveTo(0, -34); g.lineTo(14, 0); g.lineTo(0, 32); g.lineTo(-14, 0); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = pal.eye;
+          g.beginPath(); g.arc(0, -2, 5.5, 0, Math.PI * 2); g.fill();
+        }
+        ENEMY_SPRITE_CACHE[idx] = c;
+        return c;
+      }
 
       function damageEnemy(e, rawDmg, knockX = 0, knockY = 0) {
         if (e.dead) return;
@@ -2764,21 +3520,24 @@
           return;
         }
 
-        const baseIdx = Math.min(95, (stg - 1) + Math.floor((p.level - 1) * 1.5));
-        const vIdx = (baseIdx + Math.floor(Math.random() * 5)) % 100;
+        const isLowerMix = stg > 1 && Math.random() < 0.40;
+        const vIdx = isLowerMix
+          ? Math.floor(Math.random() * (stg - 1))
+          : Math.min(99, Math.max(0, (stg - 1) + Math.floor(Math.random() * 3) - 1));
         const v = ENEMY_VARIANTS[vIdx];
+        const effLv = isLowerMix ? Math.max(1, vIdx + 1) : stg;
         const tier = v.hull === 'cruiser' ? 2 : v.hull === 'fighter' ? 3 : 1;
         const r = Math.round((tier === 2 ? 17 : 13) * v.scale);
-        const stageHpMult = 1 + (stg - 1) * 0.11;
-        const stageDmgMult = 1 + (stg - 1) * 0.05;
-        const stageSpdMult = 1 + Math.min(0.42, (stg - 1) * 0.005);
+        const stageHpMult = 1 + (effLv - 1) * 0.11;
+        const stageDmgMult = 1 + (effLv - 1) * 0.05;
+        const stageSpdMult = 1 + Math.min(0.42, (effLv - 1) * 0.005);
         const hp = (20 + mins * 10) * stageHpMult * v.hpMult * (tier === 2 ? 1.65 : 1);
         const speed = (80 + Math.min(24, mins * 2.5)) * stageSpdMult * v.spdMult;
         const dmg = (10 + mins * 1.1 + (tier === 2 ? 4 : 0)) * stageDmgMult;
         run.enemies.push({
           x, y, r, hp, maxHp: hp, speed, dmg,
           color: v.color, shape: tier === 2 ? 'hex' : tier === 3 ? 'diamond' : 'tri',
-          tier, variant: v, lv: stg, isBoss: false, flash: 0, slow: 0
+          tier, variant: v, lv: effLv, isBoss: false, flash: 0, slow: 0
         });
       }
 
@@ -3668,89 +4427,7 @@
           const rot = (tNow * (pl.rotSpeed || 0.4)) % 1;
           ctx.save();
           ctx.translate(pl.x, pl.y);
-
-          // Back half of planetary ring (behind sphere)
-          if (pl.hasRing) {
-            ctx.save();
-            ctx.rotate(pl.ringTilt || 0.3);
-            ctx.strokeStyle = pl.rim;
-            ctx.globalAlpha = 0.45;
-            ctx.lineWidth = 10;
-            ctx.beginPath();
-            ctx.ellipse(0, 0, pl.r * 1.68, pl.r * 0.38, 0, Math.PI, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          // Outer warp dock ring
-          ctx.strokeStyle = pl.rim;
-          ctx.lineWidth = 2.5;
-          ctx.setLineDash([10, 8]);
-          ctx.beginPath();
-          ctx.arc(0, 0, pl.r + 16, tNow * 0.5, tNow * 0.5 + Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          // Clip to spherical planet body & draw rotating surface features
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(0, 0, pl.r, 0, Math.PI * 2);
-          ctx.clip();
-
-          ctx.fillStyle = pl.color;
-          ctx.fillRect(-pl.r, -pl.r, pl.r * 2, pl.r * 2);
-
-          const shiftX = (rot * pl.r * 2) - pl.r;
-          ctx.fillStyle = pl.accent;
-          ctx.globalAlpha = 0.65;
-          if (pl.style === 'banded') {
-            for (let b = -3; b <= 3; b++) {
-              const by = b * (pl.r * 0.24);
-              ctx.fillRect(-pl.r, by + Math.sin(rot * Math.PI * 2 + b) * 5, pl.r * 2, pl.r * 0.12);
-            }
-          } else if (pl.style === 'crater') {
-            for (let c = 0; c < 6; c++) {
-              const cx = (((c * 58 + shiftX + pl.r * 2) % (pl.r * 2.4)) - pl.r * 1.2);
-              const cy = ((c * 43) % (pl.r * 1.2)) - pl.r * 0.6;
-              ctx.beginPath(); ctx.arc(cx, cy, 10 + (c % 3) * 6, 0, Math.PI * 2); ctx.fill();
-            }
-          } else if (pl.style === 'lava') {
-            ctx.strokeStyle = pl.rim; ctx.lineWidth = 4;
-            for (let l = -2; l <= 2; l++) {
-              const lx = (((l * 55 + shiftX + pl.r * 2) % (pl.r * 2.2)) - pl.r * 1.1);
-              ctx.beginPath(); ctx.moveTo(lx, -pl.r); ctx.lineTo(lx + 24, 0); ctx.lineTo(lx - 14, pl.r); ctx.stroke();
-            }
-          } else {
-            // Ocean / Continents or Ice Swirls
-            for (let k = 0; k < 5; k++) {
-              const kx = (((k * 65 + shiftX + pl.r * 2) % (pl.r * 2.4)) - pl.r * 1.2);
-              const ky = ((k * 47) % (pl.r * 1.1)) - pl.r * 0.55;
-              ctx.beginPath(); ctx.ellipse(kx, ky, 28, 16, 0.3, 0, Math.PI * 2); ctx.fill();
-            }
-          }
-
-          // 3D Spherical Shadow & Rim Light Overlay
-          ctx.globalAlpha = 1;
-          const shade = ctx.createRadialGradient(-pl.r * 0.35, -pl.r * 0.35, pl.r * 0.15, 0, 0, pl.r);
-          shade.addColorStop(0, 'rgba(255,255,255,0.22)');
-          shade.addColorStop(0.55, 'rgba(0,0,0,0.08)');
-          shade.addColorStop(1, 'rgba(5,7,17,0.88)');
-          ctx.fillStyle = shade;
-          ctx.fillRect(-pl.r, -pl.r, pl.r * 2, pl.r * 2);
-          ctx.restore();
-
-          // Front half of planetary ring (in front of sphere!)
-          if (pl.hasRing) {
-            ctx.save();
-            ctx.rotate(pl.ringTilt || 0.3);
-            ctx.strokeStyle = pl.rim;
-            ctx.globalAlpha = 0.85;
-            ctx.lineWidth = 10;
-            ctx.beginPath();
-            ctx.ellipse(0, 0, pl.r * 1.68, pl.r * 0.38, 0, 0, Math.PI);
-            ctx.stroke();
-            ctx.restore();
-          }
+          drawPlanetVisual(ctx, pl, pl.r, rot, true, tNow);
 
           // Planet name label
           ctx.font = '800 12px Inter, sans-serif';
@@ -3868,11 +4545,8 @@
         // Enemies (Multi-Tier Bright Space Fleet Sprites)
         for (const e of run.enemies) {
           const ang = Math.atan2(p.y - e.y, p.x - e.x) + Math.PI / 2;
-          const sp = e.isBoss ? Sprites.boss
-            : e.tier === 2 ? Sprites.enemyCruiser
-            : e.tier === 3 ? Sprites.enemy
-            : Sprites.enemyScout;
-          if (sp.complete && sp.naturalWidth > 0) {
+          const sp = e.isBoss ? Sprites.boss : getEnemySprite(e.variant);
+          if (sp && (sp.tagName === 'CANVAS' || (sp.complete && sp.naturalWidth > 0))) {
             const drawSize = e.isBoss ? e.r * 3.2 : e.tier === 2 ? e.r * 3.0 : e.r * 2.85;
             ctx.save();
             ctx.translate(e.x, e.y);
@@ -4758,7 +5432,11 @@
           Sound.init();
           if (!claimAndLockPilotId(el('lobbyPilotInput').value)) return;
           Sound.gem();
-          renderLobby();
+          if (el('btnRefreshRank')) {
+        el('btnRefreshRank').addEventListener('click', () => syncGlobalLeaderboard(true));
+      }
+      renderLobby();
+      syncGlobalLeaderboard(false);
         });
       }
 
