@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON SURVIVOR: OVERDRIVE | 무료 우주 서바이버 슈팅 게임</title>
-  <meta name="game-version" content="V1.1207.34" />
+  <meta name="game-version" content="V1.1207.36" />
   <link rel="canonical" href="https://neonsurvivoroverdrive.vercel.app/" />
   <meta name="description" content="NEON SURVIVOR: OVERDRIVE - 10종의 영구 무기, 5단계 우주선 진화, 100개 행성 정복을 즐기는 무료 HTML5 뱀서라이크 우주 슈팅 게임." />
   <meta property="og:type" content="website" />
@@ -121,6 +121,7 @@
         <div class="flex items-center gap-2.5 text-slate-200 bg-slate-900/75 px-2.5 py-1 rounded-lg border border-slate-700/60">
           <span>💀 <span id="hudKills" class="tabular-nums">0</span></span>
           <span class="text-amber-300">🪙 <span id="hudGold" class="tabular-nums">0</span></span>
+          <span class="text-cyan-300">💎 <span id="hudGems" class="tabular-nums">0</span></span>
         </div>
       </div>
 
@@ -223,7 +224,7 @@
             <h1 class="font-display text-sm sm:text-2xl font-black tracking-wide bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.34</span>
+            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.36</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-2 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-2 py-1 rounded-xl flex items-center gap-1" title="프리미엄 젬">
@@ -364,14 +365,14 @@
       <p class="text-center text-[10px] sm:text-[11px] text-slate-400 mt-1.5 shrink-0 whitespace-nowrap truncate">
         Controls: WASD / Touch · Space Dash · 10 Auto-Weapons
       </p>
-      <div class="flex items-center justify-center gap-3 mt-1 text-[10px] text-slate-400 shrink-0">
-        <a href="https://neonsurvivoroverdrive.vercel.app/guide.html" target="_blank" rel="noopener" class="hover:text-cyan-300 underline decoration-slate-600">📖 게임 가이드</a>
+      <div class="flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-3 gap-y-0.5 mt-1 text-[9.5px] sm:text-[10px] text-slate-400 shrink-0">
+        <a href="https://neonsurvivoroverdrive.vercel.app/guide.html" target="_blank" rel="noopener" class="whitespace-nowrap hover:text-cyan-300 underline decoration-slate-600">📖 가이드</a>
         <span class="text-slate-600">·</span>
-        <a href="https://neonsurvivoroverdrive.vercel.app/privacy.html" target="_blank" rel="noopener" class="hover:text-cyan-300 underline decoration-slate-600">🔒 개인정보처리방침</a>
+        <a href="https://neonsurvivoroverdrive.vercel.app/privacy.html" target="_blank" rel="noopener" class="whitespace-nowrap hover:text-cyan-300 underline decoration-slate-600">🔒 개인정보처리방침</a>
         <span class="text-slate-600">·</span>
-        <a href="https://neonsurvivoroverdrive.vercel.app/terms.html" target="_blank" rel="noopener" class="hover:text-cyan-300 underline decoration-slate-600">📜 이용약관</a>
+        <a href="https://neonsurvivoroverdrive.vercel.app/terms.html" target="_blank" rel="noopener" class="whitespace-nowrap hover:text-cyan-300 underline decoration-slate-600">📜 이용약관</a>
         <span class="text-slate-600">·</span>
-        <a href="#gameEditorialContent" class="hover:text-emerald-300 text-emerald-300/90 font-bold">↓ 공략·FAQ 보기</a>
+        <a href="#gameEditorialContent" class="whitespace-nowrap hover:text-emerald-300 text-emerald-300/90 font-bold">↓ 공략·FAQ</a>
       </div>
     </div>
   </div>
@@ -639,7 +640,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1207.34';
+      const GAME_VERSION = 'V1.1207.36';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1967,7 +1968,8 @@
         }
         el('hudTimer').textContent = formatTime(run.time);
         el('hudKills').textContent = run.kills;
-        el('hudGold').textContent = run.gold;
+        el('hudGold').textContent = ((saveData.gold || 0) + (run.gold || 0)).toLocaleString();
+        if (el('hudGems')) el('hudGems').textContent = (saveData.gems || 0).toLocaleString();
         el('hudXpBar').style.width = `${Math.min(100, (p.xp / p.xpNext) * 100)}%`;
         el('hudHpBar').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
         el('hudHpText').textContent = `${Math.ceil(p.hp)}/${p.maxHp}`;
@@ -2269,6 +2271,11 @@
         run.globalMagnetTimer = 0;
         const cashOut = (spaceExtraLv + spaceModules) * 15;
         if (cashOut > 0) run.gold += cashOut;
+        if (run.gold > 0) {
+          saveData.gold += run.gold;
+          run.gold = 0;
+        }
+        writeSave();
         awardRunRpgExp();
         run.inPlanetShop = true;
         setOverlayState('PLANETBASE');
@@ -2302,7 +2309,7 @@
         ];
 
         const renderPbShop = () => {
-          el('pbRunGold').textContent = run.gold.toLocaleString();
+          el('pbRunGold').textContent = (saveData.gold || 0).toLocaleString();
           if (el('pbGems')) el('pbGems').textContent = (saveData.gems || 0).toLocaleString();
           const grid = el('pbShopGrid');
           grid.innerHTML = '';
@@ -2311,9 +2318,9 @@
           const missingHp = Math.max(0, run.player.maxHp - run.player.hp);
           const dmgPct = missingHp <= 0 ? 0 : Math.max(1, Math.round((missingHp / Math.max(1, run.player.maxHp)) * 100));
           const repairCost = missingHp <= 0 ? 0 : Math.max(1, Math.round(fullRepairCost * (missingHp / Math.max(1, run.player.maxHp))));
-          const canFull = repairCost > 0 && run.gold >= repairCost;
-          const canPartial = repairCost > 0 && run.gold > 0 && run.gold < repairCost;
-          const spendGold = canFull ? repairCost : (canPartial ? run.gold : 0);
+          const canFull = repairCost > 0 && saveData.gold >= repairCost;
+          const canPartial = repairCost > 0 && saveData.gold > 0 && saveData.gold < repairCost;
+          const spendGold = canFull ? repairCost : (canPartial ? saveData.gold : 0);
           const repairBtn = document.createElement('button');
           repairBtn.className = `card-premium rounded-xl p-3 text-left flex items-center justify-between gap-2 ${
             dmgPct === 0 ? 'opacity-65 border-emerald-500/30' : (canFull || canPartial ? 'border-emerald-400/45 hover:border-emerald-300 neon-btn' : 'opacity-55')
@@ -2322,7 +2329,7 @@
           const dmgBadgeColor = dmgPct === 0 ? 'text-emerald-300' : (dmgPct >= 50 ? 'text-rose-400' : 'text-amber-300');
           const repairDescText = dmgPct === 0
             ? d.hpFullDesc
-            : (canPartial ? `${d.partialRepairDesc} (${Math.round((run.gold / repairCost) * 100)}%)` : `${d.pbRepairDesc} (LV.${run.player.level})`);
+            : (canPartial ? `${d.partialRepairDesc} (${Math.round((saveData.gold / repairCost) * 100)}%)` : `${d.pbRepairDesc} (LV.${run.player.level})`);
           const costBadgeText = dmgPct === 0
             ? '✓ 100%'
             : (canPartial ? `🪙 ${spendGold} / ${repairCost}` : `🪙 ${repairCost}`);
@@ -2338,16 +2345,17 @@
           repairBtn.addEventListener('click', () => {
             Sound.init();
             if (missingHp <= 0) return;
-            if (run.gold <= 0) return showToast(d.noGold);
-            if (run.gold >= repairCost) {
-              run.gold -= repairCost;
+            if (saveData.gold <= 0) return showToast(d.noGold);
+            if (saveData.gold >= repairCost) {
+              saveData.gold -= repairCost;
               run.player.hp = run.player.maxHp;
             } else {
-              const ratio = run.gold / repairCost;
+              const ratio = saveData.gold / repairCost;
               const healAmt = Math.max(1, Math.floor(missingHp * ratio));
               run.player.hp = Math.min(run.player.maxHp, run.player.hp + healAmt);
-              run.gold = 0;
+              saveData.gold = 0;
             }
+            writeSave();
             Sound.gem();
             renderPbShop();
             updateHud();
@@ -2355,7 +2363,7 @@
           grid.appendChild(repairBtn);
 
           shopItems.forEach(it => {
-            const can = run.gold >= it.cost;
+            const can = saveData.gold >= it.cost;
             const btn = document.createElement('button');
             btn.className = `card-premium rounded-xl p-3 text-left flex items-center justify-between gap-2 ${can ? 'border-emerald-400/45 hover:border-emerald-300 neon-btn' : 'opacity-55'}`;
             btn.innerHTML = `
@@ -2367,10 +2375,11 @@
             `;
             btn.addEventListener('click', () => {
               Sound.init();
-              if (run.gold < it.cost) return showToast(d.noGold);
+              if (saveData.gold < it.cost) return showToast(d.noGold);
               const res = it.buy();
               if (res === false) return showToast('MAX!');
-              run.gold -= it.cost;
+              saveData.gold -= it.cost;
+              writeSave();
               Sound.gem();
               renderPbShop();
               updateHud();
