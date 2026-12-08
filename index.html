@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON SURVIVOR: OVERDRIVE | 무료 우주 서바이버 슈팅 게임</title>
-  <meta name="game-version" content="V1.1207.46" />
+  <meta name="game-version" content="V1.1207.47" />
   <link rel="canonical" href="https://neonsurvivoroverdrive.vercel.app/" />
   <meta name="description" content="NEON SURVIVOR: OVERDRIVE - 10종의 영구 무기, 10단계 우주선 진화, 100개 행성 정복을 즐기는 무료 HTML5 뱀서라이크 우주 슈팅 게임." />
   <meta property="og:type" content="website" />
@@ -224,7 +224,7 @@
             <h1 class="font-display text-sm sm:text-2xl font-black tracking-wide bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.46</span>
+            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.47</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-2 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-2 py-1 rounded-xl flex items-center gap-1" title="프리미엄 젬">
@@ -663,7 +663,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1207.46';
+      const GAME_VERSION = 'V1.1207.47';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1242,6 +1242,13 @@
         anonKey: 'sb_publishable_JKTOMDWCgjEBtT51xUL1Ww_0bypYP6A',
         table: 'neon_leaderboard'
       };
+      function getSupabaseHeaders(extra = {}) {
+        const h = { apikey: SUPABASE_CONFIG.anonKey, ...extra };
+        if (SUPABASE_CONFIG.anonKey && SUPABASE_CONFIG.anonKey.startsWith('eyJ')) {
+          h.Authorization = `Bearer ${SUPABASE_CONFIG.anonKey}`;
+        }
+        return h;
+      }
       let globalLiveRows = [];
       let globalRankStatus = 'local'; // 'local' | 'syncing' | 'live'
 
@@ -1264,10 +1271,7 @@
           const timer = setTimeout(() => ctrl.abort(), 8000);
           const endpoint = `${SUPABASE_CONFIG.url.replace(/\/$/, '')}/rest/v1/${SUPABASE_CONFIG.table}?select=pilot_name,score,stage,kills,survival_time&order=score.desc&limit=1000`;
           const res = await fetch(endpoint, {
-            headers: {
-              apikey: SUPABASE_CONFIG.anonKey,
-              Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`
-            },
+            headers: getSupabaseHeaders(),
             signal: ctrl.signal
           });
           clearTimeout(timer);
@@ -1301,12 +1305,10 @@
           const endpoint = `${SUPABASE_CONFIG.url.replace(/\/$/, '')}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=pilot_name`;
           await fetch(endpoint, {
             method: 'POST',
-            headers: {
+            headers: getSupabaseHeaders({
               'Content-Type': 'application/json',
-              apikey: SUPABASE_CONFIG.anonKey,
-              Authorization: `Bearer ${SUPABASE_CONFIG.anonKey}`,
               Prefer: 'resolution=merge-duplicates,return=minimal'
-            },
+            }),
             body: JSON.stringify({
               pilot_name: entry.name,
               score: entry.score,
