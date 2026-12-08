@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON SURVIVOR: OVERDRIVE | 무료 우주 서바이버 슈팅 게임</title>
-  <meta name="game-version" content="V1.1207.48" />
+  <meta name="game-version" content="V1.1207.49" />
   <link rel="canonical" href="https://neonsurvivoroverdrive.vercel.app/" />
   <meta name="description" content="NEON SURVIVOR: OVERDRIVE - 10종의 영구 무기, 10단계 우주선 진화, 100개 행성 정복을 즐기는 무료 HTML5 뱀서라이크 우주 슈팅 게임." />
   <meta property="og:type" content="website" />
@@ -224,7 +224,7 @@
             <h1 class="font-display text-sm sm:text-2xl font-black tracking-wide bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.48</span>
+            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.49</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-2 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-2 py-1 rounded-xl flex items-center gap-1" title="프리미엄 젬">
@@ -663,7 +663,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1207.48';
+      const GAME_VERSION = 'V1.1207.49';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -5450,11 +5450,13 @@
           Sound.init();
           if (!claimAndLockPilotId(el('lobbyPilotInput').value)) return;
           Sound.gem();
-          if (el('btnRefreshRank')) {
-        el('btnRefreshRank').addEventListener('click', () => syncGlobalLeaderboard(true));
+          renderLobby();
+        });
       }
-      renderLobby();
-      syncGlobalLeaderboard(false);
+      if (el('btnRefreshRank')) {
+        el('btnRefreshRank').addEventListener('click', () => {
+          Sound.init();
+          syncGlobalLeaderboard(true);
         });
       }
 
@@ -5537,7 +5539,7 @@
       }
 
       window.onload = () => {
-        loadSave(); PortalSDK.init(); resizeCanvas(); renderLobby(); setOverlayState('LOBBY');
+        loadSave(); PortalSDK.init(); resizeCanvas(); renderLobby(); setOverlayState('LOBBY'); syncGlobalLeaderboard(false);
         if (el('gameVersionBadge')) el('gameVersionBadge').textContent = GAME_VERSION;
         if (justUpdatedVersion) {
           setTimeout(() => showToast(`${tDict().autoUpdatedMsg} (${justUpdatedVersion})`), 400);
