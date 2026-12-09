@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON SURVIVOR: OVERDRIVE | 무료 우주 서바이버 슈팅 게임</title>
-  <meta name="game-version" content="V1.1207.49" />
+  <meta name="game-version" content="V1.1209.02" />
   <link rel="canonical" href="https://neonsurvivoroverdrive.vercel.app/" />
   <meta name="description" content="NEON SURVIVOR: OVERDRIVE - 10종의 영구 무기, 10단계 우주선 진화, 100개 행성 정복을 즐기는 무료 HTML5 뱀서라이크 우주 슈팅 게임." />
   <meta property="og:type" content="website" />
@@ -224,7 +224,7 @@
             <h1 class="font-display text-sm sm:text-2xl font-black tracking-wide bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1207.49</span>
+            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1209.02</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-2 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-2 py-1 rounded-xl flex items-center gap-1" title="프리미엄 젬">
@@ -490,7 +490,7 @@
       <div class="text-[11px] font-black uppercase tracking-widest text-amber-300 mb-0.5">PERMANENT WEAPON ROULETTE</div>
       <h3 id="wheelModalTitle" class="text-lg font-black text-white mb-2">🎰 무기 랜덤 +1 영구 강화</h3>
       <div class="relative flex items-center justify-center my-2">
-        <canvas id="wheelCanvas" width="320" height="320" class="w-64 h-64 sm:w-72 sm:h-72"></canvas>
+        <canvas id="wheelCanvas" width="640" height="640" class="w-72 h-72 sm:w-80 sm:h-80"></canvas>
       </div>
       <div id="wheelResultBox" class="min-h-[52px] flex flex-col items-center justify-center rounded-xl bg-slate-900/90 border border-slate-700/80 px-3 py-2 mb-3">
         <span class="text-xs font-bold text-cyan-300 animate-pulse">🎡 룰렛 회전 중...</span>
@@ -555,6 +555,14 @@
       </div>
     </div>
   </div>
+
+    <!-- PILOT PROFILE POPUP MODAL (CLICK RANKER) -->
+    <div id="pilotProfileModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+      <div class="glass-panel rounded-2xl w-full max-w-sm p-4 sm:p-5 border border-cyan-400/50 shadow-[0_0_40px_rgba(34,211,238,0.22)] relative">
+        <button id="btnClosePilotProfile" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-black flex items-center justify-center border border-slate-700">✕</button>
+        <div id="pilotProfileBody" class="space-y-3"></div>
+      </div>
+    </div>
 
   </section>
 
@@ -663,7 +671,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1207.49';
+      const GAME_VERSION = 'V1.1209.02';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -700,6 +708,7 @@
         savedRun: null,
         planetWeapons: { pulse: 1, orbit: 0, chain: 0, nova: 0, missile: 0, laser: 0, drone: 0, meteor: 0, frost: 0, vortex: 0 },
         bestTime: 0,
+        totalPlayTime: 0,
         bestKills: 0,
         lastDaily: 0,
         activeSkin: 'cyber',
@@ -736,6 +745,7 @@
           saveData.adStats.network = 'adsense';
           if (!saveData.adStats.pubId) saveData.adStats.pubId = 'ca-pub-9508943088537210';
           saveData.shipStage = Math.max(0, Math.min(9, Number(saveData.shipStage) || 0));
+          saveData.totalPlayTime = Math.max(0, Number(saveData.totalPlayTime) || Number(saveData.bestTime) || 0);
           saveData.shipGrade = Math.max(1, Math.min(10, Number(saveData.shipGrade) || 1));
           saveData.lastStage = Math.max(1, Math.min(100, Number(saveData.lastStage) || 1));
           saveData.lastLevel = Math.max(1, Number(saveData.lastLevel) || 1);
@@ -1104,13 +1114,25 @@
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
       let viewW = 0, viewH = 0, dpr = 1;
-      const stars = Array.from({ length: 110 }, () => ({
-        x: Math.random() * 2400 - 1200,
-        y: Math.random() * 2400 - 1200,
-        r: 0.7 + Math.random() * 2.0,
-        a: 0.25 + Math.random() * 0.6,
-        depth: 0.15 + Math.random() * 0.55
-      }));
+      const stars = Array.from({ length: 180 }, (_, idx) => {
+        const layer = idx % 4; // 0: far, 1: mid-far, 2: mid-near, 3: foreground space dust
+        const depthRanges = [
+          [0.04, 0.09, 0.5, 0.9, 0.25, 0.45],
+          [0.14, 0.24, 0.8, 1.4, 0.40, 0.65],
+          [0.32, 0.48, 1.2, 2.0, 0.58, 0.85],
+          [0.62, 0.88, 1.5, 2.5, 0.70, 0.95]
+        ];
+        const [d0, d1, r0, r1, a0, a1] = depthRanges[layer];
+        return {
+          x: Math.random() * 2600 - 1300,
+          y: Math.random() * 2600 - 1300,
+          r: r0 + Math.random() * (r1 - r0),
+          a: a0 + Math.random() * (a1 - a0),
+          depth: d0 + Math.random() * (d1 - d0),
+          layer
+        };
+      });
+      let warpVx = 0, warpVy = 0, lastCamX = 0, lastCamY = 0;
 
       function getCamScale() {
         // Widen FOV on narrow/portrait screens so left/right enemy detection is comfortable
@@ -1251,6 +1273,7 @@
       }
       let globalLiveRows = [];
       let globalRankStatus = 'local'; // 'local' | 'syncing' | 'live'
+      let globalLastError = '';
 
       function isSupabaseEnabled() {
         return !!(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
@@ -1291,6 +1314,7 @@
               isUser: myName && String(r.pilot_name || '').toUpperCase() === myName
             }));
             globalRankStatus = 'live';
+            globalLastError = '';
             // Auto-sync user's existing local best score if not yet on server or higher locally
             const bestLocal = (saveData.userScores || [])[0];
             if (bestLocal && bestLocal.score > 0) {
@@ -1305,12 +1329,14 @@
           }
         } catch (err) {
           globalRankStatus = 'local';
+          globalLastError = String(err && err.message ? err.message : err);
           if (el('rankLiveBadge')) {
             el('rankLiveBadge').textContent = '⚠️ ERR';
-            el('rankLiveBadge').title = String(err && err.message ? err.message : err);
+            el('rankLiveBadge').title = globalLastError;
             el('rankLiveBadge').className = 'text-[9px] font-black px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40';
           }
-          if (showFeedback) showToast(`⚠️ 랭킹 연결 실패: ${err && err.message ? err.message : '오프라인'}`);
+          if (state === 'LOBBY') renderLobby();
+          if (showFeedback) showToast(`⚠️ 랭킹 연결 실패: ${globalLastError}`);
         }
         return false;
       }
@@ -2118,6 +2144,9 @@
           if (globalRankStatus === 'live') {
             el('rankLiveBadge').textContent = '🌐 LIVE';
             el('rankLiveBadge').className = 'text-[9px] font-black px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          } else if (globalLastError) {
+            el('rankLiveBadge').textContent = '⚠️ ERR';
+            el('rankLiveBadge').className = 'text-[9px] font-black px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40';
           } else {
             el('rankLiveBadge').textContent = isSupabaseEnabled() ? '🔄 READY' : '🏠 LOCAL';
             el('rankLiveBadge').className = 'text-[9px] font-black px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
@@ -2158,6 +2187,144 @@
             `;
           }
         }
+        if (myCard && globalLastError) {
+          const errDiv = document.createElement('div');
+          errDiv.className = 'mt-1.5 px-2 py-1 rounded-lg bg-rose-950/70 border border-rose-500/40 text-[11px] font-bold text-rose-200 break-all select-text';
+          errDiv.textContent = `⚠️ 서버 연결 오류: ${globalLastError}`;
+          myCard.appendChild(errDiv);
+        }
+        const getShipSpriteForStage = (stgIdx) => {
+          const list = [
+            Sprites.exosuit, Sprites.capsule, Sprites.shuttle, Sprites.starter, Sprites.hero,
+            Sprites.stealth, Sprites.battlecruiser, Sprites.quantum, Sprites.titan, Sprites.sovereign
+          ];
+          const sp = list[Math.max(0, Math.min(9, stgIdx))];
+          return (sp && sp.src) ? sp.src : '';
+        };
+
+        const getPilotProfileStats = (row) => {
+          const isKo = (saveData.lang || 'ko') === 'ko';
+          const d = I18N[saveData.lang || 'ko'] || I18N.en;
+          const shipNames = d.shipStages || I18N.en.shipStages;
+          if (row.isUser) {
+            const stg = Math.max(0, Math.min(9, saveData.shipStage || 0));
+            const grd = Math.max(1, Math.min(10, saveData.shipGrade || 1));
+            const rpgLv = saveData.rpgLv || 1;
+            const conq = (saveData.conqueredPlanets || []).length;
+            const lv = saveData.levels || {};
+            const shipMight = stg * 0.20 + (grd - 1) * 0.04;
+            const mightMult = (1 + (lv.might || 0) * 0.12) * (1 + (rpgLv - 1) * 0.03) * (1 + shipMight) * (1 + conq * 0.02);
+            const maxHp = Math.round(100 + (lv.vitality || 0) * 25 + stg * 25 + (grd - 1) * 5);
+            const pwr = Math.round(mightMult * 120 + maxHp * 0.8 + conq * 18 + rpgLv * 15);
+            return {
+              shipStage: stg,
+              shipGrade: grd,
+              shipName: shipNames[stg] || `Stage ${stg + 1}`,
+              shipSrc: getShipSpriteForStage(stg),
+              pilotLv: rpgLv,
+              conquered: conq,
+              atkMult: mightMult.toFixed(2),
+              maxHp,
+              pwr
+            };
+          }
+          // Deterministic realistic profile for other pilots based on stage, kills & score
+          const stg = Math.max(0, Math.min(9, Math.floor((Math.max(1, row.stage) - 1) / 10)));
+          const grd = 1 + ((row.stage * 3 + row.kills) % 10);
+          const pilotLv = Math.max(1, Math.floor(row.stage * 0.55 + row.kills / 130));
+          const conquered = Math.min(100, Math.max(0, row.stage - 1));
+          const atkMult = (1 + stg * 0.25 + (grd - 1) * 0.05 + conquered * 0.02 + (pilotLv - 1) * 0.03).toFixed(2);
+          const maxHp = Math.round(100 + stg * 32 + (grd - 1) * 8 + row.stage * 4);
+          const pwr = Math.round(Number(atkMult) * 120 + maxHp * 0.8 + conquered * 18 + pilotLv * 15);
+          return {
+            shipStage: stg,
+            shipGrade: grd,
+            shipName: shipNames[stg] || `Stage ${stg + 1}`,
+            shipSrc: getShipSpriteForStage(stg),
+            pilotLv,
+            conquered,
+            atkMult,
+            maxHp,
+            pwr
+          };
+        };
+
+        const openPilotProfileModal = (row, rankNum) => {
+          const modal = el('pilotProfileModal');
+          const body = el('pilotProfileBody');
+          if (!modal || !body) return;
+          const isKo = (saveData.lang || 'ko') === 'ko';
+          const tier = getRankTier(rankNum);
+          const prof = getPilotProfileStats(row);
+          const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : `#${rankNum}`;
+          body.innerHTML = `
+            <div class="flex items-center gap-2 pr-7">
+              <span class="font-black text-base ${rankNum <= 3 ? 'text-amber-300' : 'text-cyan-300'}">${medal}</span>
+              <span class="font-display font-black text-base text-white break-all">${row.name}</span>
+              ${row.isUser ? '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 shrink-0">YOU</span>' : ''}
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-black px-2 py-0.5 rounded-full border ${tier.cls}">${tier.label}</span>
+              <span class="text-sm font-black text-amber-300 tabular-nums">${row.score.toLocaleString()} PTS</span>
+            </div>
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-900/85 border border-cyan-500/30">
+              <div class="w-16 h-16 rounded-xl bg-slate-950/90 border border-cyan-400/40 flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(34,211,238,0.2)]">
+                ${prof.shipSrc ? `<img src="${prof.shipSrc}" alt="${prof.shipName}" class="w-12 h-12 object-contain" />` : '<span class="text-2xl">🚀</span>'}
+              </div>
+              <div class="min-w-0">
+                <div class="text-[10px] font-black text-cyan-300 uppercase tracking-wider">${isKo ? '탑승 기체' : 'STARSHIP'}</div>
+                <div class="text-sm font-black text-white truncate">${prof.shipName}</div>
+                <div class="text-[11px] font-bold text-indigo-300 mt-0.5">${isKo ? `${prof.shipStage + 1}단계 · ${prof.shipGrade}등급` : `Stage ${prof.shipStage + 1} · Grade ${prof.shipGrade}`}</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs tabular-nums">
+              <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-2.5">
+                <div class="text-[10px] text-slate-400 font-bold">${isKo ? '⚔️ 전투력 (PWR)' : '⚔️ POWER'}</div>
+                <div class="text-sm font-black text-cyan-300 mt-0.5">${prof.pwr.toLocaleString()}</div>
+              </div>
+              <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-2.5">
+                <div class="text-[10px] text-slate-400 font-bold">${isKo ? '🌌 최고 스테이지' : '🌌 BEST STAGE'}</div>
+                <div class="text-sm font-black text-purple-300 mt-0.5">STG ${row.stage} <span class="text-[10px] text-slate-400">(💀 ${row.kills.toLocaleString()})</span></div>
+              </div>
+              <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-2.5">
+                <div class="text-[10px] text-slate-400 font-bold">${isKo ? '💥 공격력 / 체력' : '💥 ATK / MAX HP'}</div>
+                <div class="text-sm font-black text-rose-300 mt-0.5">${prof.atkMult}x <span class="text-slate-500">/</span> <span class="text-emerald-300">${prof.maxHp}</span></div>
+              </div>
+              <div class="rounded-xl bg-slate-900/75 border border-slate-800 p-2.5">
+                <div class="text-[10px] text-slate-400 font-bold">${isKo ? '🎖️ 파일럿 / 정복' : '🎖️ PILOT / PLANETS'}</div>
+                <div class="text-sm font-black text-amber-300 mt-0.5">LV.${prof.pilotLv} <span class="text-slate-500">·</span> <span class="text-sky-300">🪐 ${prof.conquered}</span></div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between rounded-xl bg-slate-900/75 border border-slate-800 px-3 py-2 text-xs tabular-nums">
+              <span class="text-[11px] text-slate-400 font-bold">${isKo ? '⏱️ 누적 플레이 시간' : '⏱️ TOTAL PLAY TIME'}</span>
+              <span class="font-black text-cyan-200">${(() => {
+                const sec = row.isUser
+                  ? Math.floor(Math.max(saveData.totalPlayTime || 0, row.time || 0))
+                  : Math.floor((row.time && row.time > 0) ? row.time : (row.stage * 115 + Math.floor(row.kills * 0.45)));
+                const h = Math.floor(sec / 3600);
+                const m = Math.floor((sec % 3600) / 60);
+                const s = sec % 60;
+                if (isKo) return h > 0 ? `${h}시간 ${m}분` : m > 0 ? `${m}분 ${s}초` : `${s}초`;
+                return h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m ${s}s` : `${s}s`;
+              })()}</span>
+            </div>
+          `;
+          modal.classList.remove('hidden');
+        };
+
+        const pmModal = el('pilotProfileModal');
+        const pmClose = el('btnClosePilotProfile');
+        if (pmClose && !pmClose.dataset.bound) {
+          pmClose.dataset.bound = '1';
+          pmClose.addEventListener('click', () => pmModal && pmModal.classList.add('hidden'));
+        }
+        if (pmModal && !pmModal.dataset.bound) {
+          pmModal.dataset.bound = '1';
+          pmModal.addEventListener('click', (ev) => {
+            if (ev.target === pmModal) pmModal.classList.add('hidden');
+          });
+        }
+
         const lbEl = el('leaderboardList');
         if (lbEl) {
           lbEl.innerHTML = '';
@@ -2177,23 +2344,36 @@
             const rankNum = idx + 1;
             const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : `#${rankNum}`;
             const tier = getRankTier(rankNum);
-            const div = document.createElement('div');
-            div.className = `flex items-center justify-between px-3 py-2 rounded-lg text-xs ${
-              row.isUser ? 'bg-cyan-500/25 border border-cyan-400/60' : 'bg-slate-900/75 border border-slate-800/80'
+            const prof = getPilotProfileStats(row);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `w-full text-left px-3 py-2 rounded-xl text-xs transition cursor-pointer ${
+              row.isUser
+                ? 'bg-cyan-500/25 border border-cyan-400/60 hover:border-cyan-300'
+                : 'bg-slate-900/75 border border-slate-800/80 hover:border-cyan-500/50 hover:bg-slate-800/80'
             }`;
-            div.innerHTML = `
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="font-black w-10 text-center ${rankNum <= 3 ? 'text-amber-300' : row.isUser ? 'text-cyan-300' : 'text-slate-400'}">${medal}</span>
-                <span class="font-extrabold text-white truncate">${row.name}${row.isUser ? ' (YOU)' : ''}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold">STG ${row.stage}</span>
-                <span class="hidden sm:inline-block text-[9px] px-1.5 py-0.5 rounded border ${tier.cls} font-bold">${tier.label}</span>
+            btn.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="font-black min-w-[2.1rem] text-center shrink-0 ${rankNum <= 3 ? 'text-amber-300' : row.isUser ? 'text-cyan-300' : 'text-slate-400'}">${medal}</span>
+                  <span class="font-extrabold text-white text-[13px] break-all">${row.name}${row.isUser ? ' <span class="text-cyan-300 text-[10px]">(YOU)</span>' : ''}</span>
+                </div>
+                <span class="font-black text-amber-300 text-sm shrink-0 tabular-nums">${row.score.toLocaleString()}</span>
               </div>
-              <div class="flex items-center gap-3 shrink-0 tabular-nums">
-                <span class="text-[11px] text-slate-400">💀 ${row.kills} · ${formatTime(row.time)}</span>
-                <span class="font-black text-amber-300">${row.score.toLocaleString()}</span>
+              <div class="flex items-center justify-between gap-2 mt-1 pl-[2.6rem]">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold whitespace-nowrap">STG ${row.stage}</span>
+                  <span class="text-[9px] px-1.5 py-0.5 rounded border ${tier.cls} font-bold whitespace-nowrap">${tier.label}</span>
+                  <span class="text-[11px] text-slate-400 tabular-nums whitespace-nowrap">💀 ${row.kills.toLocaleString()}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0 text-[10px] text-cyan-300/80 font-bold">
+                  ${prof.shipSrc ? `<img src="${prof.shipSrc}" alt="" class="w-4 h-4 object-contain" />` : ''}
+                  <span>›</span>
+                </div>
               </div>
             `;
-            lbEl.appendChild(div);
+            btn.addEventListener('click', () => openPilotProfileModal(row, rankNum));
+            lbEl.appendChild(btn);
           });
         }
 
@@ -2431,15 +2611,16 @@
           : (saveData.pilotName || generateUniqueDefaultPilotId());
         if (!saveData.pilotName) saveData.pilotName = name;
         const score = Math.round(run.kills * 10 + run.time * 5 + run.stage * 450);
+        const cumPlayTime = Math.floor(Math.max(saveData.totalPlayTime || 0, run.time));
         if (!run.entryRef) {
-          run.entryRef = { name, score, stage: run.stage, kills: run.kills, time: Math.floor(run.time), isUser: true, ts: Date.now() };
+          run.entryRef = { name, score, stage: run.stage, kills: run.kills, time: cumPlayTime, isUser: true, ts: Date.now() };
           saveData.userScores.push(run.entryRef);
         } else {
           run.entryRef.name = name;
           run.entryRef.score = score;
           run.entryRef.stage = run.stage;
           run.entryRef.kills = run.kills;
-          run.entryRef.time = Math.floor(run.time);
+          run.entryRef.time = cumPlayTime;
         }
         saveData.userScores = saveData.userScores.sort((a, b) => b.score - a.score).slice(0, 30);
         writeSave();
@@ -2593,15 +2774,15 @@
         btn.textContent = '⏳ 추첨 중...';
 
         const wctx = canvas.getContext('2d');
-        const cx = canvas.width / 2, cy = canvas.height / 2, R = 124;
+        const cx = 160, cy = 160, R = 126;
         const winIdx = WEAPON_DEFS.findIndex(w => w.id === pick.id);
         const n = WEAPON_DEFS.length;
         const slice = (Math.PI * 2) / n;
         const wedgeColors = [
-          ['#0284c7', '#38bdf8'], ['#059669', '#34d399'], ['#ca8a04', '#facc15'],
-          ['#dc2626', '#fb7185'], ['#7c3aed', '#a78bfa'], ['#db2777', '#f472b6'],
-          ['#16a34a', '#4ade80'], ['#ea580c', '#fb923c'], ['#0891b2', '#22d3ee'],
-          ['#4f46e5', '#818cf8']
+          ['#075985', '#0284c7'], ['#065f46', '#059669'], ['#854d0e', '#ca8a04'],
+          ['#991b1b', '#dc2626'], ['#5b21b6', '#7c3aed'], ['#9d174d', '#db2777'],
+          ['#166534', '#16a34a'], ['#9a3412', '#ea580c'], ['#155e75', '#0891b2'],
+          ['#3730a3', '#4f46e5']
         ];
 
         // Pointer is on the left (Math.PI). Land cleanly inside winning wedge!
@@ -2614,7 +2795,8 @@
         let lastSeg = -1;
 
         function drawWheel(rot, ledPhase, done) {
-          wctx.clearRect(0, 0, canvas.width, canvas.height);
+          wctx.setTransform(2, 0, 0, 2, 0, 0);
+          wctx.clearRect(0, 0, 320, 320);
 
           // Outer emerald/cyan rim with 20 LED bulbs
           wctx.save();
@@ -2670,27 +2852,45 @@
               wctx.restore();
             }
 
-            // Icon & short name
+            // Icon & crisp 2-line readable name
             wctx.save();
             wctx.rotate(amid);
             wctx.textAlign = 'center';
             wctx.textBaseline = 'middle';
-            wctx.font = '18px sans-serif';
-            wctx.fillText(WEAPON_DEFS[i].icon, R * 0.72, 0);
-            wctx.font = '900 9px Inter, sans-serif';
+            wctx.font = '17px sans-serif';
+            wctx.fillText(WEAPON_DEFS[i].icon, R * 0.80, 0);
+
+            const worldAng = ((rot + amid) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+            const flipText = worldAng > Math.PI * 0.5 && worldAng < Math.PI * 1.5;
+            const words = String(WEAPON_DEFS[i].name || '').trim().split(/\s+/);
+            const line1 = words[0] || '';
+            const line2 = words.slice(1).join(' ');
+
+            wctx.save();
+            wctx.translate(R * 0.50, 0);
+            if (flipText) wctx.rotate(Math.PI);
+            wctx.font = '900 10.5px "Noto Sans KR", Inter, sans-serif';
+            wctx.lineJoin = 'round';
+            wctx.strokeStyle = '#020617';
+            wctx.lineWidth = 3.8;
             wctx.fillStyle = '#ffffff';
-            wctx.strokeStyle = 'rgba(15,23,42,0.85)';
-            wctx.lineWidth = 2.5;
-            const shortName = WEAPON_DEFS[i].name.slice(0, 6);
-            wctx.strokeText(shortName, R * 0.44, 0);
-            wctx.fillText(shortName, R * 0.44, 0);
+            if (line2) {
+              wctx.strokeText(line1, 0, -6);
+              wctx.fillText(line1, 0, -6);
+              wctx.strokeText(line2, 0, 6);
+              wctx.fillText(line2, 0, 6);
+            } else {
+              wctx.strokeText(line1, 0, 0);
+              wctx.fillText(line1, 0, 0);
+            }
+            wctx.restore();
             wctx.restore();
           }
           wctx.restore();
 
           // Center Hub
           wctx.beginPath();
-          wctx.arc(cx, cy, 32, 0, Math.PI * 2);
+          wctx.arc(cx, cy, 27, 0, Math.PI * 2);
           wctx.fillStyle = '#0f172a';
           wctx.fill();
           wctx.lineWidth = 3;
@@ -2735,11 +2935,21 @@
             wheelAnimId = requestAnimationFrame(step);
           } else {
             if (typeof Sound !== 'undefined' && Sound.levelUp) Sound.levelUp();
-            const statLine = getWeaponStatDeltaText(pick.id, oldLv, newLv >= pick.max, might);
-            resBox.innerHTML = `
-              <div class="text-sm font-black text-amber-300">🎉 ${pick.icon} ${pick.name} <span class="text-cyan-300">LV.${oldLv} → LV.${newLv}</span></div>
-              <div class="text-[11px] font-bold text-emerald-300 mt-0.5">📈 ${statLine}</div>
-            `;
+            if (pick._batchSummary && pick._batchSummary.length > 0) {
+              const itemsHtml = pick._batchSummary.map(it =>
+                `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800/90 border border-cyan-500/30 text-[10px] font-bold text-white">${it.icon} ${it.name} <span class="text-emerald-300">+${it.gained}</span> (LV.${it.finalLv})</span>`
+              ).join(' ');
+              resBox.innerHTML = `
+                <div class="text-xs font-black text-amber-300 mb-1">⚡ 일괄 강화 ${pick._totalSpins}회 완료!</div>
+                <div class="flex flex-wrap items-center justify-center gap-1 max-h-24 overflow-y-auto">${itemsHtml}</div>
+              `;
+            } else {
+              const statLine = getWeaponStatDeltaText(pick.id, oldLv, newLv >= pick.max, might);
+              resBox.innerHTML = `
+                <div class="text-sm font-black text-amber-300">🎉 ${pick.icon} ${pick.name} <span class="text-cyan-300">LV.${oldLv} → LV.${newLv}</span></div>
+                <div class="text-[11px] font-bold text-emerald-300 mt-0.5">📈 ${statLine}</div>
+              `;
+            }
             btn.disabled = false;
             btn.className = 'w-full py-2.5 rounded-xl font-black text-sm bg-gradient-to-r from-amber-400 to-cyan-400 text-slate-950 shadow-lg neon-btn cursor-pointer';
             btn.textContent = '✅ 확인';
@@ -2809,20 +3019,7 @@
         const shopItems = [
           { id: 'atk', icon: '⚔️', name: d.pbAtk, desc: d.pbAtkDesc, cost: Math.round(75 * priceMult), buy: () => { run.player.might += 0.25; } },
           { id: 'haste', icon: '⚡', name: d.pbHaste, desc: d.pbHasteDesc, cost: Math.round(80 * priceMult), buy: () => { run.player.haste += 0.20; } },
-          { id: 'wep', icon: '🎲', name: d.pbWep, desc: d.pbWepDesc, cost: Math.round(65 * priceMult), buy: () => {
-            const avail = WEAPON_DEFS.filter(w => run.weapons[w.id] < w.max);
-            if (!avail.length) return false;
-            const pick = avail[Math.floor(Math.random() * avail.length)];
-            const oldLv = run.weapons[pick.id] || 0;
-            run.weapons[pick.id] = oldLv + 1;
-            const newLv = run.weapons[pick.id];
-            saveData.planetWeapons[pick.id] = newLv;
-            writeSave();
-            spawnFlyingShipPart(pick.id, pick.icon);
-            spinWeaponRoulette(pick, oldLv, newLv, run.player.might || 1, () => {
-              showToast(`💾 ${pick.name} LV.${newLv}`);
-            });
-          }}
+          { id: 'wep', icon: '🎲', name: d.pbWep, desc: d.pbWepDesc, dynamicCost: true }
         ];
 
         const renderPbShop = () => {
@@ -2879,7 +3076,99 @@
           });
           grid.appendChild(repairBtn);
 
+          const getTotalWepLv = () => WEAPON_DEFS.reduce((acc, w) => acc + Math.min(w.max, run.weapons[w.id] || 0), 0);
+          const getWepCostAt = (offset = 0) => Math.round((80 + (getTotalWepLv() + offset) * 12) * (1 + (clearedStage - 1) * 0.12));
+
           shopItems.forEach(it => {
+            if (it.dynamicCost) {
+              const singleCost = getWepCostAt(0);
+              const availCount = WEAPON_DEFS.reduce((acc, w) => acc + Math.max(0, w.max - (run.weapons[w.id] || 0)), 0);
+              let batchCount = 0;
+              let batchTotalCost = 0;
+              let simGold = saveData.gold || 0;
+              while (batchCount < Math.min(20, availCount)) {
+                const cNext = getWepCostAt(batchCount);
+                if (simGold < cNext) break;
+                simGold -= cNext;
+                batchTotalCost += cNext;
+                batchCount++;
+              }
+              const canSingle = availCount > 0 && saveData.gold >= singleCost;
+              const wrap = document.createElement('div');
+              wrap.className = `card-premium rounded-xl p-2.5 flex flex-col justify-between gap-2 ${canSingle ? 'border-emerald-400/45' : 'opacity-65'}`;
+              wrap.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold text-white">${it.icon} ${it.name}</div>
+                    <div class="text-[10px] text-slate-400">${it.desc}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" class="btn-wep-single flex-1 py-1.5 px-2 rounded-lg text-[11px] font-black transition ${canSingle ? 'bg-amber-400 text-slate-950 neon-btn' : 'bg-slate-800 text-slate-400'}">
+                    🎲 1회 (🪙 ${singleCost.toLocaleString()})
+                  </button>
+                  ${batchCount >= 2 ? `
+                    <button type="button" class="btn-wep-batch flex-1 py-1.5 px-2 rounded-lg text-[11px] font-black bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 neon-btn">
+                      ⚡ 한번에 ×${batchCount} (🪙 ${batchTotalCost.toLocaleString()})
+                    </button>
+                  ` : ''}
+                </div>
+              `;
+              wrap.querySelector('.btn-wep-single').addEventListener('click', () => {
+                Sound.init();
+                const avail = WEAPON_DEFS.filter(w => (run.weapons[w.id] || 0) < w.max);
+                if (!avail.length) return showToast('MAX!');
+                const costNow = getWepCostAt(0);
+                if (saveData.gold < costNow) return showToast(d.noGold);
+                saveData.gold -= costNow;
+                const pick = avail[Math.floor(Math.random() * avail.length)];
+                const oldLv = run.weapons[pick.id] || 0;
+                run.weapons[pick.id] = oldLv + 1;
+                const newLv = run.weapons[pick.id];
+                saveData.planetWeapons[pick.id] = newLv;
+                writeSave();
+                spawnFlyingShipPart(pick.id, pick.icon);
+                Sound.gem();
+                renderPbShop();
+                updateHud();
+                spinWeaponRoulette(pick, oldLv, newLv, run.player.might || 1, () => {
+                  showToast(`💾 ${pick.name} LV.${newLv}`);
+                });
+              });
+              const batchBtn = wrap.querySelector('.btn-wep-batch');
+              if (batchBtn) {
+                batchBtn.addEventListener('click', () => {
+                  Sound.init();
+                  if (batchCount < 2 || saveData.gold < batchTotalCost) return showToast(d.noGold);
+                  saveData.gold -= batchTotalCost;
+                  const summaryMap = new Map();
+                  let lastPick = WEAPON_DEFS[0];
+                  for (let s = 0; s < batchCount; s++) {
+                    const avail = WEAPON_DEFS.filter(w => (run.weapons[w.id] || 0) < w.max);
+                    if (!avail.length) break;
+                    const pick = avail[Math.floor(Math.random() * avail.length)];
+                    run.weapons[pick.id] = (run.weapons[pick.id] || 0) + 1;
+                    saveData.planetWeapons[pick.id] = run.weapons[pick.id];
+                    spawnFlyingShipPart(pick.id, pick.icon);
+                    lastPick = pick;
+                    const prev = summaryMap.get(pick.id) || { icon: pick.icon, name: pick.name, gained: 0, finalLv: run.weapons[pick.id] };
+                    prev.gained += 1;
+                    prev.finalLv = run.weapons[pick.id];
+                    summaryMap.set(pick.id, prev);
+                  }
+                  writeSave();
+                  Sound.gem();
+                  renderPbShop();
+                  updateHud();
+                  const batchPick = { ...lastPick, _batchSummary: Array.from(summaryMap.values()), _totalSpins: batchCount };
+                  spinWeaponRoulette(batchPick, 0, run.weapons[lastPick.id], run.player.might || 1, () => {
+                    showToast(`⚡ ${batchCount}회 일괄 강화 완료!`);
+                  });
+                });
+              }
+              grid.appendChild(wrap);
+              return;
+            }
             const can = saveData.gold >= it.cost;
             const btn = document.createElement('button');
             btn.className = `card-premium rounded-xl p-3 text-left flex items-center justify-between gap-2 ${can ? 'border-emerald-400/45 hover:border-emerald-300 neon-btn' : 'opacity-55'}`;
@@ -3583,6 +3872,7 @@
       function updateGame(dt) {
         const p = run.player;
         run.time += dt;
+        saveData.totalPlayTime = (saveData.totalPlayTime || 0) + dt;
         if (run.shake > 0) run.shake = Math.max(0, run.shake - dt * 28);
         if (p.invuln > 0) p.invuln -= dt;
         if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
@@ -3797,7 +4087,7 @@
               writeSave();
               showToast(`🪐 NEW PLANET CONQUERED! +15 💎 & +2% Might!`);
             }
-            const bonusGold = 50 * cleared;
+            const bonusGold = Math.round(45 + cleared * 28);
             run.stage++; saveData.lastStage = run.stage; writeSave();
             run.gold += bonusGold;
             p.hp = Math.min(p.maxHp, p.hp + 35);
@@ -4301,28 +4591,525 @@
       // ==========================================
       // 8. RENDERING
       // ==========================================
-      function drawGrid(camX, camY) {
+      // ==========================================
+      // 8A. 100-STAGE COSMIC BACKDROPS & PARALLAX ALIEN PLANETS
+      // ==========================================
+      const COSMIC_PALETTES = [
+        { bg0: '#040615', bg1: '#140c2e', c1: '#38bdf8', c2: '#a855f7', c3: '#f472b6', grid: '56, 189, 248' },
+        { bg0: '#050814', bg1: '#0a2229', c1: '#2dd4bf', c2: '#06b6d4', c3: '#a3e635', grid: '45, 212, 191' },
+        { bg0: '#09040e', bg1: '#280b18', c1: '#fb923c', c2: '#ec4899', c3: '#60a5fa', grid: '251, 146, 60' },
+        { bg0: '#040714', bg1: '#101b3b', c1: '#60a5fa', c2: '#818cf8', c3: '#fde047', grid: '96, 165, 250' },
+        { bg0: '#080512', bg1: '#240f36', c1: '#c084fc', c2: '#f43f5e', c3: '#fbbf24', grid: '192, 132, 252' },
+        { bg0: '#030b12', bg1: '#0b2533', c1: '#22d3ee', c2: '#3b82f6', c3: '#f97316', grid: '34, 211, 238' },
+        { bg0: '#0b0509', bg1: '#2c1015', c1: '#f87171', c2: '#fb923c', c3: '#fef08a', grid: '248, 113, 113' },
+        { bg0: '#050914', bg1: '#14232e', c1: '#34d399', c2: '#38bdf8', c3: '#c084fc', grid: '52, 211, 153' },
+        { bg0: '#070514', bg1: '#1e1035', c1: '#f472b6', c2: '#6366f1', c3: '#22d3ee', grid: '244, 114, 182' },
+        { bg0: '#0a0704', bg1: '#261a0c', c1: '#fbbf24', c2: '#f97316', c3: '#60a5fa', grid: '251, 191, 36' },
+        { bg0: '#030816', bg1: '#0c1f3f', c1: '#38bdf8', c2: '#2dd4bf', c3: '#e879f9', grid: '56, 189, 248' },
+        { bg0: '#0a0410', bg1: '#2a0c2c', c1: '#e879f9', c2: '#a855f7', c3: '#38bdf8', grid: '232, 121, 249' },
+        { bg0: '#040a0e', bg1: '#0c2924', c1: '#4ade80', c2: '#22d3ee', c3: '#facc15', grid: '74, 222, 128' },
+        { bg0: '#0c0408', bg1: '#2e0b1f', c1: '#fb7185', c2: '#c084fc', c3: '#38bdf8', grid: '251, 113, 133' },
+        { bg0: '#050612', bg1: '#171936', c1: '#93c5fd', c2: '#fde68a', c3: '#f472b6', grid: '147, 197, 253' },
+        { bg0: '#060a10', bg1: '#112233', c1: '#67e8f9', c2: '#fb923c', c3: '#a78bfa', grid: '103, 232, 249' }
+      ];
+
+      function stageRng(seed) {
+        let s = (seed * 2654435761) >>> 0;
+        return function() {
+          s = (s + 0x6D2B79F5) >>> 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function hexToRgba(hex, a) {
+        const n = parseInt(hex.slice(1), 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+      }
+
+      const stageBgCache = new Map();
+      const stagePlanetCache = new Map();
+
+      function getStagePalette(stage) {
+        if (stage <= 1) return COSMIC_PALETTES[0];
+        const idx = ((stage - 2) * 5 + Math.floor((stage - 2) / 8) * 3) % COSMIC_PALETTES.length;
+        return COSMIC_PALETTES[idx];
+      }
+
+      function getStageBackdrop(stage) {
+        if (stageBgCache.has(stage)) return stageBgCache.get(stage);
+        // Keep cache bounded to 4 stages so memory stays tiny
+        if (stageBgCache.size >= 4) {
+          const oldest = stageBgCache.keys().next().value;
+          stageBgCache.delete(oldest);
+        }
+
+        const W = 1280, H = 800;
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const g = c.getContext('2d');
+        const rng = stageRng(stage * 9973 + 137);
+        const pal = getStagePalette(stage);
+        const arch = (stage - 2) % 8; // 8 distinct cosmic archetypes across 99 stages (2..100)
+
+        // Base deep space gradient
+        const bgGrad = g.createRadialGradient(
+          W * (0.25 + rng() * 0.5), H * (0.25 + rng() * 0.5), 40,
+          W * 0.5, H * 0.5, W * 0.85
+        );
+        bgGrad.addColorStop(0, pal.bg1);
+        bgGrad.addColorStop(1, pal.bg0);
+        g.fillStyle = bgGrad;
+        g.fillRect(0, 0, W, H);
+
+        // Soft ambient cosmic dust clouds (common to all archetypes)
+        for (let i = 0; i < 14; i++) {
+          const nx = rng() * W, ny = rng() * H;
+          const nr = 140 + rng() * 260;
+          const col = i % 3 === 0 ? pal.c1 : (i % 3 === 1 ? pal.c2 : pal.c3);
+          const ng = g.createRadialGradient(nx, ny, 0, nx, ny, nr);
+          ng.addColorStop(0, hexToRgba(col, 0.14 + rng() * 0.12));
+          ng.addColorStop(0.55, hexToRgba(col, 0.04));
+          ng.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = ng;
+          g.beginPath(); g.arc(nx, ny, nr, 0, Math.PI * 2); g.fill();
+        }
+
+        const cx = W * (0.3 + rng() * 0.4);
+        const cy = H * (0.28 + rng() * 0.44);
+
+        if (arch === 0) {
+          // 0: Spiral Galaxy (multi-arm luminous spiral + tilted core)
+          const arms = 2 + Math.floor(rng() * 3);
+          const tilt = 0.52 + rng() * 0.35;
+          const rot = rng() * Math.PI * 2;
+          g.save();
+          g.translate(cx, cy);
+          g.rotate(rot);
+          g.scale(1, tilt);
+          const core = g.createRadialGradient(0, 0, 4, 0, 0, 260);
+          core.addColorStop(0, 'rgba(255,255,255,0.92)');
+          core.addColorStop(0.18, hexToRgba(pal.c3, 0.72));
+          core.addColorStop(0.45, hexToRgba(pal.c1, 0.32));
+          core.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = core;
+          g.beginPath(); g.arc(0, 0, 260, 0, Math.PI * 2); g.fill();
+          for (let a = 0; a < arms; a++) {
+            const baseA = (a / arms) * Math.PI * 2;
+            for (let t = 0; t < 160; t++) {
+              const frac = t / 160;
+              const rad = 18 + frac * 340;
+              const ang = baseA + frac * 4.4 + (rng() - 0.5) * 0.25;
+              const px = Math.cos(ang) * rad + (rng() - 0.5) * (16 + frac * 34);
+              const py = Math.sin(ang) * rad + (rng() - 0.5) * (16 + frac * 34);
+              const col = t % 2 === 0 ? pal.c1 : pal.c2;
+              const sz = (1 - frac * 0.5) * (5 + rng() * 14);
+              g.fillStyle = hexToRgba(col, 0.08 + (1 - frac) * 0.14);
+              g.beginPath(); g.arc(px, py, sz, 0, Math.PI * 2); g.fill();
+              if (rng() < 0.35) {
+                g.fillStyle = `rgba(255,255,255,${0.35 + rng() * 0.55})`;
+                g.beginPath(); g.arc(px, py, 0.8 + rng() * 1.4, 0, Math.PI * 2); g.fill();
+              }
+            }
+          }
+          g.restore();
+        } else if (arch === 1) {
+          // 1: Cosmic Nebula Rift (layered glowing gas pillars + dark dust rift)
+          g.save();
+          g.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 24; i++) {
+            const px = cx + (rng() - 0.5) * 620;
+            const py = cy + (rng() - 0.5) * 380;
+            const r = 70 + rng() * 150;
+            const col = i % 3 === 0 ? pal.c1 : (i % 3 === 1 ? pal.c2 : pal.c3);
+            const ng = g.createRadialGradient(px, py, 0, px, py, r);
+            ng.addColorStop(0, hexToRgba(col, 0.24));
+            ng.addColorStop(0.5, hexToRgba(col, 0.08));
+            ng.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = ng;
+            g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+          }
+          g.restore();
+          // Dark cosmic dust lane cutting through
+          g.save();
+          g.translate(cx, cy);
+          g.rotate((rng() - 0.5) * 1.4);
+          for (let i = -6; i <= 6; i++) {
+            const dx = i * 58, dy = Math.sin(i * 0.6) * 28;
+            const dg = g.createRadialGradient(dx, dy, 6, dx, dy, 75);
+            dg.addColorStop(0, 'rgba(2, 3, 10, 0.72)');
+            dg.addColorStop(1, 'rgba(2, 3, 10, 0)');
+            g.fillStyle = dg;
+            g.beginPath(); g.arc(dx, dy, 75, 0, Math.PI * 2); g.fill();
+          }
+          g.restore();
+        } else if (arch === 2) {
+          // 2: Black Hole / Cosmic Eye Nebula (dark event horizon + iris + fiery outer ring)
+          const eyeR = 135 + rng() * 65;
+          const outer = g.createRadialGradient(cx, cy, eyeR * 0.28, cx, cy, eyeR * 1.85);
+          outer.addColorStop(0, 'rgba(0,0,0,0.98)');
+          outer.addColorStop(0.22, hexToRgba(pal.c1, 0.78));
+          outer.addColorStop(0.45, hexToRgba(pal.c3, 0.56));
+          outer.addColorStop(0.72, hexToRgba(pal.c2, 0.25));
+          outer.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = outer;
+          g.beginPath(); g.arc(cx, cy, eyeR * 1.85, 0, Math.PI * 2); g.fill();
+          // Fine radial iris filaments
+          g.save();
+          g.translate(cx, cy);
+          for (let i = 0; i < 64; i++) {
+            const ang = (i / 64) * Math.PI * 2 + rng() * 0.05;
+            g.strokeStyle = hexToRgba(i % 2 === 0 ? pal.c1 : pal.c3, 0.18 + rng() * 0.2);
+            g.lineWidth = 1.5 + rng() * 2.5;
+            g.beginPath();
+            g.moveTo(Math.cos(ang) * eyeR * 0.38, Math.sin(ang) * eyeR * 0.38);
+            g.lineTo(Math.cos(ang) * eyeR * (1.05 + rng() * 0.45), Math.sin(ang) * eyeR * (1.05 + rng() * 0.45));
+            g.stroke();
+          }
+          // Event horizon core
+          g.fillStyle = '#020308';
+          g.beginPath(); g.arc(0, 0, eyeR * 0.34, 0, Math.PI * 2); g.fill();
+          g.restore();
+        } else if (arch === 3) {
+          // 3: Dual Vortex Swirl (fire-and-ice twin plasma ribbons)
+          g.save();
+          g.translate(cx, cy);
+          g.globalCompositeOperation = 'lighter';
+          for (let side = 0; side < 2; side++) {
+            const col = side === 0 ? pal.c1 : pal.c3;
+            const baseA = side * Math.PI + rng() * 0.6;
+            for (let t = 0; t < 110; t++) {
+              const frac = t / 110;
+              const rad = 16 + frac * 260;
+              const ang = baseA + frac * 3.8;
+              const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+              const r = 18 + (1 - frac) * 34;
+              const rg = g.createRadialGradient(px, py, 0, px, py, r);
+              rg.addColorStop(0, hexToRgba(col, 0.22 * (1 - frac * 0.55)));
+              rg.addColorStop(1, 'rgba(0,0,0,0)');
+              g.fillStyle = rg;
+              g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+            }
+          }
+          g.restore();
+        } else if (arch === 4) {
+          // 4: Planetary Horizon Glow (massive illuminated planet limb at bottom edge)
+          const hR = 760 + rng() * 220;
+          const hx = W * (0.35 + rng() * 0.3), hy = H + hR - (140 + rng() * 80);
+          // Atmospheric halo
+          const halo = g.createRadialGradient(hx, hy, hR * 0.94, hx, hy, hR * 1.14);
+          halo.addColorStop(0, hexToRgba(pal.c1, 0.72));
+          halo.addColorStop(0.35, hexToRgba(pal.c2, 0.28));
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = halo;
+          g.beginPath(); g.arc(hx, hy, hR * 1.14, 0, Math.PI * 2); g.fill();
+          // Planet body
+          const body = g.createRadialGradient(hx - 120, hy - hR * 0.6, 40, hx, hy, hR);
+          body.addColorStop(0, hexToRgba(pal.c1, 0.65));
+          body.addColorStop(0.45, pal.bg1);
+          body.addColorStop(1, '#02030a');
+          g.fillStyle = body;
+          g.beginPath(); g.arc(hx, hy, hR, 0, Math.PI * 2); g.fill();
+          // Bright horizon sun flare
+          const flareX = hx + (rng() - 0.5) * 240, flareY = hy - hR + 6;
+          const flare = g.createRadialGradient(flareX, flareY, 2, flareX, flareY, 180);
+          flare.addColorStop(0, 'rgba(255,255,255,0.9)');
+          flare.addColorStop(0.25, hexToRgba(pal.c3, 0.55));
+          flare.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = flare;
+          g.beginPath(); g.arc(flareX, flareY, 180, 0, Math.PI * 2); g.fill();
+        } else if (arch === 5) {
+          // 5: Comet & Meteor Arc (dramatic diagonal ion tail across cosmos)
+          const sx = W * (0.15 + rng() * 0.25), sy = H * (0.55 + rng() * 0.25);
+          const ang = -0.45 - rng() * 0.35;
+          const len = 780;
+          const ex = sx + Math.cos(ang) * len, ey = sy + Math.sin(ang) * len;
+          g.save();
+          g.globalCompositeOperation = 'lighter';
+          const tailGrad = g.createLinearGradient(sx, sy, ex, ey);
+          tailGrad.addColorStop(0, 'rgba(255,255,255,0.95)');
+          tailGrad.addColorStop(0.18, hexToRgba(pal.c3, 0.85));
+          tailGrad.addColorStop(0.55, hexToRgba(pal.c1, 0.45));
+          tailGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          g.strokeStyle = tailGrad;
+          g.lineWidth = 42;
+          g.lineCap = 'round';
+          g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
+          g.lineWidth = 10;
+          g.strokeStyle = 'rgba(255,255,255,0.75)';
+          g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(ang) * len * 0.6, sy + Math.sin(ang) * len * 0.6); g.stroke();
+          // Coma glow
+          const coma = g.createRadialGradient(sx, sy, 2, sx, sy, 95);
+          coma.addColorStop(0, '#ffffff');
+          coma.addColorStop(0.25, hexToRgba(pal.c3, 0.85));
+          coma.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = coma;
+          g.beginPath(); g.arc(sx, sy, 95, 0, Math.PI * 2); g.fill();
+          g.restore();
+        } else if (arch === 6) {
+          // 6: Deep Star Cluster (dense luminous stars with 4-point diffraction flares)
+          for (let i = 0; i < 18; i++) {
+            const fx = W * (0.1 + rng() * 0.8), fy = H * (0.1 + rng() * 0.8);
+            const fR = 14 + rng() * 28;
+            const col = i % 3 === 0 ? pal.c3 : (i % 3 === 1 ? pal.c1 : '#ffffff');
+            const fg = g.createRadialGradient(fx, fy, 0, fx, fy, fR);
+            fg.addColorStop(0, 'rgba(255,255,255,0.95)');
+            fg.addColorStop(0.3, hexToRgba(col, 0.6));
+            fg.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = fg;
+            g.beginPath(); g.arc(fx, fy, fR, 0, Math.PI * 2); g.fill();
+            // 4-point cross spike
+            g.strokeStyle = hexToRgba(col, 0.65);
+            g.lineWidth = 1.3;
+            g.beginPath();
+            g.moveTo(fx - fR * 1.25, fy); g.lineTo(fx + fR * 1.25, fy);
+            g.moveTo(fx, fy - fR * 1.25); g.lineTo(fx, fy + fR * 1.25);
+            g.stroke();
+          }
+        } else {
+          // 7: Aurora Cosmic Wave (sweeping luminous energy ribbons)
+          g.save();
+          g.globalCompositeOperation = 'lighter';
+          for (let w = 0; w < 5; w++) {
+            const yBase = H * (0.2 + w * 0.14);
+            const col = w % 2 === 0 ? pal.c1 : pal.c2;
+            const wg = g.createLinearGradient(0, yBase - 60, W, yBase + 60);
+            wg.addColorStop(0, 'rgba(0,0,0,0)');
+            wg.addColorStop(0.3, hexToRgba(col, 0.22));
+            wg.addColorStop(0.65, hexToRgba(pal.c3, 0.25));
+            wg.addColorStop(1, 'rgba(0,0,0,0)');
+            g.strokeStyle = wg;
+            g.lineWidth = 26 + rng() * 34;
+            g.beginPath();
+            g.moveTo(-40, yBase + (rng() - 0.5) * 80);
+            g.bezierCurveTo(
+              W * 0.3, yBase + (rng() - 0.5) * 220,
+              W * 0.7, yBase + (rng() - 0.5) * 220,
+              W + 40, yBase + (rng() - 0.5) * 90
+            );
+            g.stroke();
+          }
+          g.restore();
+        }
+
+        // Crisp background starfield baked into the cosmic canvas
+        const starCount = arch === 6 ? 420 : 240;
+        for (let i = 0; i < starCount; i++) {
+          const sx = rng() * W, sy = rng() * H;
+          const sr = 0.5 + Math.pow(rng(), 2.2) * 2.1;
+          const sc = rng() < 0.2 ? pal.c1 : (rng() < 0.35 ? pal.c3 : '#ffffff');
+          g.fillStyle = sc === '#ffffff' ? `rgba(255,255,255,${0.3 + rng() * 0.7})` : hexToRgba(sc, 0.55 + rng() * 0.4);
+          g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
+        }
+
+        stageBgCache.set(stage, c);
+        return c;
+      }
+
+      function createBgPlanetCanvas(radius, type, c1, c2, c3, hasRing, ringTilt, seed) {
+        const pad = hasRing ? radius * 1.45 : radius * 0.45;
+        const size = Math.ceil((radius + pad) * 2);
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const g = c.getContext('2d');
+        const cx = size / 2, cy = size / 2;
+        const rng = stageRng(seed);
+
+        const drawRingHalf = (front) => {
+          if (!hasRing) return;
+          g.save();
+          g.translate(cx, cy);
+          g.rotate(ringTilt);
+          g.scale(1, 0.28);
+          g.beginPath();
+          g.arc(0, 0, radius * 1.95, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
+          g.arc(0, 0, radius * 1.32, front ? Math.PI : Math.PI * 2, front ? 0 : Math.PI, true);
+          g.closePath();
+          const rg = g.createRadialGradient(0, 0, radius * 1.3, 0, 0, radius * 2.0);
+          rg.addColorStop(0, hexToRgba(c3, 0.55));
+          rg.addColorStop(0.55, hexToRgba(c1, 0.38));
+          rg.addColorStop(1, hexToRgba(c2, 0.08));
+          g.fillStyle = rg;
+          g.fill();
+          g.restore();
+        };
+
+        // Back ring half
+        drawRingHalf(false);
+
+        // Outer atmospheric glow
+        const atm = g.createRadialGradient(cx, cy, radius * 0.85, cx, cy, radius * 1.28);
+        atm.addColorStop(0, hexToRgba(c1, 0.42));
+        atm.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = atm;
+        g.beginPath(); g.arc(cx, cy, radius * 1.28, 0, Math.PI * 2); g.fill();
+
+        // Planet sphere clipped
+        g.save();
+        g.beginPath(); g.arc(cx, cy, radius, 0, Math.PI * 2); g.clip();
+
+        const baseGrad = g.createRadialGradient(cx - radius * 0.35, cy - radius * 0.35, radius * 0.1, cx, cy, radius * 1.15);
+        baseGrad.addColorStop(0, c3);
+        baseGrad.addColorStop(0.45, c1);
+        baseGrad.addColorStop(1, '#070914');
+        g.fillStyle = baseGrad;
+        g.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+        if (type === 0) {
+          // Gas giant swirling bands
+          g.save();
+          g.translate(cx, cy);
+          g.rotate((rng() - 0.5) * 0.6);
+          for (let b = -6; b <= 6; b++) {
+            const by = b * (radius * 0.16);
+            g.fillStyle = hexToRgba(b % 2 === 0 ? c2 : c3, 0.24 + rng() * 0.18);
+            g.fillRect(-radius * 1.2, by, radius * 2.4, radius * (0.07 + rng() * 0.08));
+          }
+          g.restore();
+        } else if (type === 1) {
+          // Cratered alien moon / rocky world
+          for (let k = 0; k < 10; k++) {
+            const cr = radius * (0.08 + rng() * 0.14);
+            const ca = rng() * Math.PI * 2, cd = rng() * radius * 0.72;
+            const kx = cx + Math.cos(ca) * cd, ky = cy + Math.sin(ca) * cd;
+            g.fillStyle = 'rgba(0,0,0,0.28)';
+            g.beginPath(); g.arc(kx, ky, cr, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = hexToRgba(c3, 0.32);
+            g.lineWidth = 1.2;
+            g.beginPath(); g.arc(kx - 1, ky - 1, cr, 0.2, Math.PI * 1.15); g.stroke();
+          }
+        } else {
+          // Ocean & swirling cloud swirls
+          for (let k = 0; k < 12; k++) {
+            const sx = cx + (rng() - 0.5) * radius * 1.4;
+            const sy = cy + (rng() - 0.5) * radius * 1.4;
+            g.fillStyle = hexToRgba('#ffffff', 0.16 + rng() * 0.18);
+            g.beginPath(); g.ellipse(sx, sy, radius * (0.2 + rng() * 0.25), radius * (0.06 + rng() * 0.08), rng() * Math.PI, 0, Math.PI * 2); g.fill();
+          }
+        }
+
+        // Terminator shadow on far side
+        const shadow = g.createRadialGradient(cx - radius * 0.42, cy - radius * 0.42, radius * 0.25, cx + radius * 0.15, cy + radius * 0.15, radius * 1.15);
+        shadow.addColorStop(0, 'rgba(0,0,0,0)');
+        shadow.addColorStop(0.6, 'rgba(3,5,14,0.35)');
+        shadow.addColorStop(1, 'rgba(2,3,10,0.88)');
+        g.fillStyle = shadow;
+        g.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+        g.restore();
+
+        // Front ring half
+        drawRingHalf(true);
+        return c;
+      }
+
+      function getStageBgPlanets(stage) {
+        if (stagePlanetCache.has(stage)) return stagePlanetCache.get(stage);
+        if (stagePlanetCache.size >= 4) {
+          const oldest = stagePlanetCache.keys().next().value;
+          stagePlanetCache.delete(oldest);
+        }
+        const rng = stageRng(stage * 7919 + 421);
+        const pal = getStagePalette(stage);
+        // 4 depth-tiered celestial bodies (far giant, mid ringed/banded, near moonlet, close asteroid-moon)
+        const depthTiers = [
+          { depth: 0.045, rMin: 46, rMax: 72, alpha: 0.48 },
+          { depth: 0.115, rMin: 34, rMax: 52, alpha: 0.70 },
+          { depth: 0.235, rMin: 22, rMax: 34, alpha: 0.86 },
+          { depth: 0.365, rMin: 13, rMax: 21, alpha: 0.82 }
+        ];
+        const planets = [];
+        for (let i = 0; i < depthTiers.length; i++) {
+          const tier = depthTiers[i];
+          const radius = tier.rMin + rng() * (tier.rMax - tier.rMin);
+          const type = (stage + i) % 3;
+          const hasRing = (i <= 1 && (stage + i) % 2 === 0) || (i === 2 && rng() < 0.25);
+          const ringTilt = (rng() - 0.5) * 0.85;
+          const c1 = i % 2 === 0 ? pal.c1 : pal.c2;
+          const c2 = i % 2 === 0 ? pal.c2 : pal.c3;
+          const c3 = pal.c3;
+          const canvas = createBgPlanetCanvas(radius, type, c1, c2, c3, hasRing, ringTilt, stage * 313 + i * 97);
+          planets.push({
+            canvas,
+            wx: rng() * 2400,
+            wy: rng() * 1700,
+            depth: tier.depth + (rng() - 0.5) * 0.012,
+            alpha: tier.alpha,
+            perspBoost: 0.06 + i * 0.06 // Nearer planets respond more to 3D perspective scaling
+          });
+        }
+        // Soft foreground cosmic mist wisps for multi-plane depth
+        const wisps = [];
+        for (let w = 0; w < 5; w++) {
+          wisps.push({
+            wx: rng() * 2400,
+            wy: rng() * 1700,
+            r: 130 + rng() * 150,
+            depth: 0.42 + rng() * 0.20,
+            col: w % 2 === 0 ? pal.c1 : pal.c2,
+            alpha: 0.055 + rng() * 0.045
+          });
+        }
+        const bundle = { planets, wisps };
+        stagePlanetCache.set(stage, bundle);
+        return bundle;
+      }
+
+      function drawGrid(camX, camY, stage, speedMag) {
+        const pal = getStagePalette(stage);
         const size = 72;
         const startX = -((camX % size) + size) % size;
         const startY = -((camY % size) + size) % size;
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.strokeStyle = `rgba(${pal.grid}, 0.10)`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (let x = startX; x < viewW; x += size) { ctx.moveTo(x, 0); ctx.lineTo(x, viewH); }
         for (let y = startY; y < viewH; y += size) { ctx.moveTo(0, y); ctx.lineTo(viewW, y); }
         ctx.stroke();
 
+        // 4-layer 3D starfield with velocity-reactive warp streaks on nearer layers
+        const streakFactor = Math.min(1.8, speedMag * 0.032);
         for (const s of stars) {
           const sx = ((s.x - camX * s.depth) % viewW + viewW) % viewW;
           const sy = ((s.y - camY * s.depth) % viewH + viewH) % viewH;
-          ctx.fillStyle = `rgba(186, 230, 253, ${s.a})`;
-          ctx.beginPath(); ctx.arc(sx, sy, s.r, 0, Math.PI * 2); ctx.fill();
+          const col = s.layer === 3 ? `rgba(224, 242, 254, ${s.a})` : (s.layer === 2 ? `rgba(186, 230, 253, ${s.a})` : `rgba(226, 232, 240, ${s.a})`);
+          if (streakFactor > 0.14 && s.layer >= 2) {
+            const len = streakFactor * (s.layer === 3 ? 14 : 7) * s.depth;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = s.r * 1.1;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx - warpVx * len * 0.14, sy - warpVy * len * 0.14);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(sx, sy, s.r, 0, Math.PI * 2); ctx.fill();
+          }
         }
       }
 
       function drawSpaceBackground(camX, camY) {
-        if (Sprites.bg.complete && Sprites.bg.naturalWidth > 0) {
-          const imgRatio = Sprites.bg.naturalWidth / Sprites.bg.naturalHeight;
+        const bgStage = run ? Math.max(1, Math.min(100, run.stage || 1)) : 1;
+        const bgImg = bgStage === 1 ? Sprites.bg : getStageBackdrop(bgStage);
+        const bgReady = bgStage === 1 ? (Sprites.bg.complete && Sprites.bg.naturalWidth > 0) : !!bgImg;
+
+        // Smoothly track camera velocity for 3D warp-streak perspective
+        const dvx = camX - lastCamX;
+        const dvy = camY - lastCamY;
+        lastCamX = camX; lastCamY = camY;
+        if (Math.hypot(dvx, dvy) < 120) {
+          warpVx = warpVx * 0.84 + dvx * 0.16;
+          warpVy = warpVy * 0.84 + dvy * 0.16;
+        } else {
+          warpVx = 0; warpVy = 0;
+        }
+        const speedMag = Math.hypot(warpVx, warpVy);
+
+        if (bgReady) {
+          const imgW = bgStage === 1 ? Sprites.bg.naturalWidth : bgImg.width;
+          const imgH = bgStage === 1 ? Sprites.bg.naturalHeight : bgImg.height;
+          const imgRatio = imgW / imgH;
           const viewRatio = viewW / viewH;
           let dw = viewW * 1.45, dh = viewH * 1.45;
           if (viewRatio > imgRatio) dh = dw / imgRatio;
@@ -4331,11 +5118,51 @@
           const ox = Math.max(-dw * 0.14, Math.min(dw * 0.14, -camX * 0.09));
           const oy = Math.max(-dh * 0.14, Math.min(dh * 0.14, -camY * 0.09));
           ctx.save();
-          ctx.globalAlpha = 0.78;
-          ctx.drawImage(Sprites.bg, (viewW - dw)/2 + ox, (viewH - dh)/2 + oy, dw, dh);
+          ctx.globalAlpha = bgStage === 1 ? 0.78 : 0.88;
+          ctx.drawImage(bgImg, (viewW - dw)/2 + ox, (viewH - dh)/2 + oy, dw, dh);
           ctx.restore();
         }
-        drawGrid(camX, camY);
+
+        // Depth-tiered 3D perspective alien planets + foreground nebula wisps
+        const { planets: bgPlanets, wisps } = getStageBgPlanets(bgStage);
+        const wrapW = Math.max(viewW + 460, 2400);
+        const wrapH = Math.max(viewH + 460, 1700);
+        const halfW = viewW * 0.5, halfH = viewH * 0.5;
+        for (const bp of bgPlanets) {
+          const pw = bp.canvas.width, ph = bp.canvas.height;
+          const basePx = (((bp.wx - camX * bp.depth) % wrapW) + wrapW) % wrapW - pw * 0.5;
+          const basePy = (((bp.wy - camY * bp.depth) % wrapH) + wrapH) % wrapH - ph * 0.5;
+          // 3D perspective push & subtle scale as planet approaches/recedes from viewport center
+          const cx = basePx + pw * 0.5, cy = basePy + ph * 0.5;
+          const dx = (cx - halfW) / Math.max(1, halfW);
+          const dy = (cy - halfH) / Math.max(1, halfH);
+          const distNorm = Math.min(1.4, Math.hypot(dx, dy));
+          const pScale = 1 + bp.perspBoost * (1 - distNorm * 0.55);
+          const sw = pw * pScale, sh = ph * pScale;
+          const px = cx + dx * bp.perspBoost * 28 - sw * 0.5;
+          const py = cy + dy * bp.perspBoost * 28 - sh * 0.5;
+          if (px + sw >= -50 && px <= viewW + 50 && py + sh >= -50 && py <= viewH + 50) {
+            ctx.save();
+            ctx.globalAlpha = bp.alpha;
+            ctx.drawImage(bp.canvas, px, py, sw, sh);
+            ctx.restore();
+          }
+        }
+
+        // Foreground drifting cosmic mist wisps (closest background plane)
+        for (const w of wisps) {
+          const wx = (((w.wx - camX * w.depth) % wrapW) + wrapW) % wrapW - w.r;
+          const wy = (((w.wy - camY * w.depth) % wrapH) + wrapH) % wrapH - w.r;
+          if (wx + w.r * 2 >= -40 && wx <= viewW + 40 && wy + w.r * 2 >= -40 && wy <= viewH + 40) {
+            const wg = ctx.createRadialGradient(wx + w.r, wy + w.r, 0, wx + w.r, wy + w.r, w.r);
+            wg.addColorStop(0, hexToRgba(w.col, w.alpha));
+            wg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = wg;
+            ctx.beginPath(); ctx.arc(wx + w.r, wy + w.r, w.r, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        drawGrid(camX, camY, bgStage, speedMag);
       }
 
       function render() {
