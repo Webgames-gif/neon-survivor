@@ -224,21 +224,21 @@
             </span>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
-            <h1 class="font-display text-sm sm:text-2xl font-black tracking-wide bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
+            <h1 class="font-display text-[13px] sm:text-2xl font-black tracking-wide leading-tight bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1210.03</span>
+            <span id="gameVersionBadge" class="shrink-0 font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 tabular-nums">V1.1210.06</span>
           </div>
-          <div class="flex items-center gap-1 sm:gap-2 flex-wrap">
-            <div class="bg-slate-900/95 border border-sky-400/30 px-2 py-1 rounded-xl flex items-center gap-1" title="프리미엄 젬">
-              <span class="text-xs">💎</span>
-              <span id="lobbyGems" class="font-extrabold text-sky-300 text-[11px] sm:text-sm tabular-nums">0</span>
+          <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
+            <div class="bg-slate-900/95 border border-sky-400/30 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg flex items-center gap-1 shrink-0" title="프리미엄 젬">
+              <span class="text-[11px] sm:text-xs">💎</span>
+              <span id="lobbyGems" class="font-extrabold text-sky-300 text-[10px] sm:text-xs tabular-nums">0</span>
             </div>
-            <div class="bg-slate-900/95 border border-amber-400/30 px-2 py-1 rounded-xl flex items-center gap-1" title="골드">
-              <span class="text-xs">🪙</span>
-              <span id="lobbyGold" class="font-extrabold text-amber-300 text-[11px] sm:text-sm tabular-nums">0</span>
+            <div class="bg-slate-900/95 border border-amber-400/30 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg flex items-center gap-1 shrink-0" title="골드">
+              <span class="text-[11px] sm:text-xs">🪙</span>
+              <span id="lobbyGold" class="font-extrabold text-amber-300 text-[10px] sm:text-xs tabular-nums">0</span>
             </div>
-            <select id="langSelect" class="bg-slate-900/95 border border-cyan-500/40 px-1.5 sm:px-2 py-1 rounded-xl text-[11px] sm:text-xs font-extrabold text-cyan-300 hover:bg-slate-800 cursor-pointer">
+            <select id="langSelect" class="max-w-[82px] sm:max-w-none bg-slate-900/95 border border-cyan-500/40 px-1 sm:px-1.5 py-0.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-extrabold text-cyan-300 hover:bg-slate-800 cursor-pointer shrink-0">
               <option value="en">🌐 EN</option>
               <option value="ko">🇰🇷 한국어</option>
               <option value="ja">🇯🇵 日本語</option>
@@ -246,7 +246,7 @@
               <option value="es">🇪🇸 Español</option>
               <option value="fr">🇫🇷 Français</option>
             </select>
-            <button id="btnLobbyMute" class="bg-slate-900/95 border border-slate-700 px-2 py-1 rounded-xl text-xs hover:bg-slate-800 neon-btn">🔊</button>
+            <button id="btnLobbyMute" class="bg-slate-900/95 border border-slate-700 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg text-[11px] sm:text-xs hover:bg-slate-800 neon-btn shrink-0">🔊</button>
           </div>
         </div>
 
@@ -257,14 +257,14 @@
           </div>
           <div class="text-center sm:text-left">
             <div id="lobbyShipLv" class="font-display text-[10px] sm:text-xs font-black text-amber-300 tracking-wider">LV.1</div>
-            <div id="lobbyShipName" class="text-[10px] sm:text-xs font-extrabold text-white leading-tight max-w-[96px] truncate">Cyber Exosuit</div>
+            <div id="lobbyShipName" class="text-[10px] sm:text-xs font-extrabold text-white leading-tight max-w-[90px] truncate">Cyber Exosuit</div>
             <div id="lobbyShipTier" class="font-display text-[9px] font-bold text-cyan-300 mt-0.5">STG 1 · GRD 1</div>
           </div>
         </button>
       </div>
 
       <!-- Navigation Tabs -->
-      <div class="shrink-0 grid grid-cols-4 gap-1 bg-slate-950/75 p-1.5 rounded-2xl my-2.5 border border-slate-800/90 shadow-inner">
+      <div class="shrink-0 grid grid-cols-4 gap-1 bg-slate-950/75 p-1 rounded-2xl my-1.5 border border-slate-800/90 shadow-inner">
         <button data-tab="core" class="lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-1.5 bg-gradient-to-r from-cyan-500/25 to-sky-500/20 text-cyan-200 border border-cyan-400/45 shadow-[0_0_14px_rgba(34,211,238,0.18)]">⚡ PLAY</button>
         <button data-tab="mining" class="lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-1.5 text-slate-400 hover:text-white">⛏️ MINE</button>
         <button data-tab="hangar" class="lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-1.5 text-slate-400 hover:text-white">🛸 HANGAR</button>
@@ -682,7 +682,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.04';
+      const GAME_VERSION = 'V1.1210.06';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1514,7 +1514,7 @@
 
       const I18N = {
         en: {
-          tabCore: '⚡ PLAY', tabHangar: '🛸 HANGAR & ARSENAL', tabShop: '💎 SUPPLY SHOP',
+          tabCore: '⚡ PLAY', tabHangar: '🛸 HANGAR', tabShop: '💎 SUPPLY SHOP',
           bestTime: 'BEST TIME', bestKills: 'BEST KILLS', daily: '🎁 DAILY SUPPLY',
           coreTitle: 'PERMANENT CORE UPGRADES (6)', coreSub: 'Kept permanently across runs',
           skinTitle: 'SELECT STARSHIP SKIN', codexTitle: 'WEAPON ARSENAL (10)',
@@ -1759,7 +1759,7 @@
         if (tabs[0]) tabs[0].textContent = d.tabCore;
         if (tabs[1]) tabs[1].textContent = saveData.lang === 'ko' ? '⛏️ 채굴·제작' : saveData.lang === 'ja' ? '⛏️ 採掘・製作' : saveData.lang === 'zh' ? '⛏️ 采矿·锻造' : '⛏️ MINE';
         if (tabs[2]) tabs[2].textContent = d.tabHangar;
-        if (tabs[3]) tabs[3].textContent = saveData.lang === 'ko' ? '🏆 랭킹' : saveData.lang === 'ja' ? '🏆 ランキング' : saveData.lang === 'zh' ? '🏆 排行榜' : '🏆 RANKING';
+        if (tabs[3]) tabs[3].textContent = saveData.lang === 'ko' ? '🏆 랭킹' : saveData.lang === 'ja' ? '🏆 ランキング' : saveData.lang === 'zh' ? '🏆 排行榜' : '🏆 RANK';
         const stgChk = saveData.savedRun ? saveData.savedRun.stage : (saveData.lastStage || 1);
         el('btnStartGame').textContent = saveData.savedRun
           ? `${d.launch} · STG ${stgChk} (LV.${saveData.savedRun.level})`
@@ -6152,13 +6152,13 @@
         const probs = getSectorOreTable(m.sector);
         const now = Date.now();
         const elapsedSec = Math.min(8 * 3600, Math.max(0, Math.floor((now - (m.lastCollect || now)) / 1000)));
-        const cycles = Math.floor(elapsedSec / 20);
-        const yieldPerCycle = 1 + Math.floor((m.drillLv - 1) / 4);
+        const cycles = Math.floor(elapsedSec / 30);
+        const yieldPerCycle = 1 + Math.floor((m.drillLv - 1) / 5);
         const pendingOres = cycles * yieldPerCycle;
-        const pendingGold = cycles * (m.sector * 2 + m.drillLv * 2);
+        const pendingGold = cycles * (m.sector + m.drillLv);
         const drillMaxLv = 20;
-        const drillCost = Math.floor(150 * Math.pow(1.42, m.drillLv - 1));
-        const manualCdLeft = Math.max(0, Math.ceil(15 - (now - (m.lastManualDrill || 0)) / 1000));
+        const drillCost = Math.floor(400 * Math.pow(1.62, m.drillLv - 1));
+        const manualCdLeft = Math.max(0, Math.ceil(30 - (now - (m.lastManualDrill || 0)) / 1000));
 
         sectorCard.innerHTML = `
           <div class="flex items-center justify-between gap-2 mb-2">
@@ -6193,7 +6193,7 @@
           </div>
           <div class="grid grid-cols-2 gap-1.5">
             <button id="btnManualDrill" class="py-1.5 px-2 rounded-xl text-[10px] font-black border transition neon-btn ${manualCdLeft > 0 ? 'bg-slate-900 text-slate-500 border-slate-800' : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border-emerald-400/45'}" ${manualCdLeft > 0 ? 'disabled' : ''}>
-              ${manualCdLeft > 0 ? `⏳ ${manualCdLeft}s` : (isKo ? `⚡ 즉시 시추 (+${3 + Math.floor(m.drillLv / 3)}광석)` : `⚡ DRILL NOW (+${3 + Math.floor(m.drillLv / 3)})`)}
+              ${manualCdLeft > 0 ? `⏳ ${manualCdLeft}s` : (isKo ? `⚡ 즉시 시추 (+${2 + Math.floor(m.drillLv / 4)}광석)` : `⚡ DRILL NOW (+${2 + Math.floor(m.drillLv / 4)})`)}
             </button>
             <button id="btnUpgradeDrill" class="py-1.5 px-2 rounded-xl text-[10px] font-black border transition neon-btn ${m.drillLv >= drillMaxLv ? 'bg-slate-900 text-amber-300 border-amber-500/30' : (saveData.gold >= drillCost ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-400/45' : 'bg-slate-900 text-slate-400 border-slate-800')}">
               ${m.drillLv >= drillMaxLv ? `🔩 DRILL MAX (LV.${drillMaxLv})` : (isKo ? `🔩 드릴 LV.${m.drillLv}→${m.drillLv + 1} (🪙${drillCost.toLocaleString()})` : `🔩 DRILL LV.${m.drillLv}→${m.drillLv + 1} (🪙${drillCost.toLocaleString()})`)}
@@ -6314,10 +6314,10 @@
         if (el('btnManualDrill')) el('btnManualDrill').addEventListener('click', () => {
           Sound.init();
           const nowTs = Date.now();
-          if (nowTs - (m.lastManualDrill || 0) < 15000) return;
+          if (nowTs - (m.lastManualDrill || 0) < 30000) return;
           m.lastManualDrill = nowTs;
-          const cnt = 3 + Math.floor(m.drillLv / 3);
-          const goldBonus = m.sector * 8 + m.drillLv * 5;
+          const cnt = 2 + Math.floor(m.drillLv / 4);
+          const goldBonus = m.sector * 3 + m.drillLv * 2;
           const summary = {};
           for (let i = 0; i < cnt; i++) {
             const oid = rollOreForSector(m.sector);
