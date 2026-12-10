@@ -264,10 +264,11 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <div class="shrink-0 grid grid-cols-3 gap-1.5 bg-slate-950/75 p-1.5 rounded-2xl my-2.5 border border-slate-800/90 shadow-inner">
-        <button data-tab="core" class="lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-2 bg-gradient-to-r from-cyan-500/25 to-sky-500/20 text-cyan-200 border border-cyan-400/45 shadow-[0_0_14px_rgba(34,211,238,0.18)]">⚡ PLAY & CORE</button>
-        <button data-tab="hangar" class="lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-2 text-slate-400 hover:text-white">🛸 HANGAR</button>
-        <button data-tab="rank" class="lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-2 text-slate-400 hover:text-white">🏆 RANKING</button>
+      <div class="shrink-0 grid grid-cols-4 gap-1 bg-slate-950/75 p-1.5 rounded-2xl my-2.5 border border-slate-800/90 shadow-inner">
+        <button data-tab="core" class="lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-1.5 bg-gradient-to-r from-cyan-500/25 to-sky-500/20 text-cyan-200 border border-cyan-400/45 shadow-[0_0_14px_rgba(34,211,238,0.18)]">⚡ PLAY</button>
+        <button data-tab="mining" class="lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-1.5 text-slate-400 hover:text-white">⛏️ MINE</button>
+        <button data-tab="hangar" class="lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-1.5 text-slate-400 hover:text-white">🛸 HANGAR</button>
+        <button data-tab="rank" class="lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-1.5 text-slate-400 hover:text-white">🏆 RANK</button>
       </div>
 
       <!-- TAB 1: CORE & PLAY -->
@@ -307,6 +308,13 @@
           <div id="lobbyStatsGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center"></div>
           <div id="lobbyStatsBreakdown" class="text-[10px] text-slate-400 font-semibold text-center bg-slate-950/65 rounded-lg px-2 py-1 border border-slate-800/70"></div>
         </div>
+      </div>
+
+      <!-- TAB 1.5: PLANET MINING & WEAPON FORGE -->
+      <div id="tab-mining" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto pr-1.5 space-y-2.5 pb-2">
+        <div id="miningSectorCard" class="card-premium rounded-xl p-2.5 border border-cyan-400/35"></div>
+        <div id="miningOresCard" class="card-premium rounded-xl p-2.5 border border-slate-700/70"></div>
+        <div id="miningForgeCard" class="card-premium rounded-xl p-2.5 border border-amber-400/35"></div>
       </div>
 
       <!-- TAB 2: HANGAR (SKINS + 10 WEAPONS PREVIEW) -->
@@ -674,7 +682,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.03';
+      const GAME_VERSION = 'V1.1210.04';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -717,6 +725,17 @@
         activeSkin: 'cyber',
         unlockedSkins: ['cyber'],
         upgrades: { might: 0, vitality: 0, magnet: 0, greed: 0, crit: 0, cooldown: 0 },
+        mining: {
+          sector: 1,
+          drillLv: 1,
+          lastCollect: Date.now(),
+          lastManualDrill: 0,
+          ores: { iron: 0, titanium: 0, crystal: 0, quantum: 0, darkmatter: 0, astral: 0 }
+        },
+        forge: {
+          levels: { pulse: 0, orbit: 0, chain: 0, nova: 0, missile: 0, laser: 0, drone: 0, meteor: 0, frost: 0, vortex: 0 },
+          activeJob: null
+        },
         adStats: { network: 'adsense', pubId: 'ca-pub-9508943088537210', rewardedCount: 0, interstitialCount: 0, runsSinceAd: 0 }
       };
 
@@ -739,7 +758,19 @@
               userScores: Array.isArray(parsed.userScores) ? parsed.userScores : [],
               conqueredPlanets: Array.isArray(parsed.conqueredPlanets) ? parsed.conqueredPlanets : [],
               claimedMissions: Array.isArray(parsed.claimedMissions) ? parsed.claimedMissions : [],
-              planetWeapons: { ...saveData.planetWeapons, ...(parsed.planetWeapons || {}) }
+              planetWeapons: { ...saveData.planetWeapons, ...(parsed.planetWeapons || {}) },
+              mining: {
+                ...saveData.mining,
+                ...(parsed.mining || {}),
+                lastCollect: (parsed.mining && parsed.mining.lastCollect) ? parsed.mining.lastCollect : Date.now(),
+                ores: { ...saveData.mining.ores, ...((parsed.mining && parsed.mining.ores) || {}) }
+              },
+              forge: {
+                ...saveData.forge,
+                ...(parsed.forge || {}),
+                levels: { ...saveData.forge.levels, ...((parsed.forge && parsed.forge.levels) || {}) },
+                activeJob: (parsed.forge && parsed.forge.activeJob) ? parsed.forge.activeJob : null
+              }
             };
           }
         } catch (e) {}
@@ -1198,6 +1229,84 @@
       const pointer = { active: false, isTouch: false, hasMoved: false, startX: 0, startY: 0, currX: 0, currY: 0, dx: 0, dy: 0 };
       let run = null;
 
+      const ORE_DEFS = [
+        { id: 'iron', icon: '🔩', nameEn: 'Neon Iron', nameKo: '네온 철광석', color: 'text-slate-300', bg: 'bg-slate-800/80 border-slate-600/50' },
+        { id: 'titanium', icon: '🛡️', nameEn: 'Titanium', nameKo: '티타늄', color: 'text-cyan-300', bg: 'bg-cyan-950/60 border-cyan-500/40' },
+        { id: 'crystal', icon: '💎', nameEn: 'Plasma Crystal', nameKo: '플라즈마 수정', color: 'text-sky-300', bg: 'bg-sky-950/60 border-sky-400/45' },
+        { id: 'quantum', icon: '⚛️', nameEn: 'Quantum Core', nameKo: '양자 코어', color: 'text-purple-300', bg: 'bg-purple-950/60 border-purple-400/45' },
+        { id: 'darkmatter', icon: '🌑', nameEn: 'Dark Matter', nameKo: '암흑 물질', color: 'text-rose-300', bg: 'bg-rose-950/60 border-rose-400/45' },
+        { id: 'astral', icon: '✨', nameEn: 'Astral Relic', nameKo: '아스트랄 성유물', color: 'text-amber-300', bg: 'bg-amber-950/60 border-amber-400/50' }
+      ];
+
+      const FORGE_RECIPES = [
+        { mk: 1, sec: 30, ores: { iron: 6, titanium: 2 } },
+        { mk: 2, sec: 120, ores: { iron: 12, titanium: 6, crystal: 2 } },
+        { mk: 3, sec: 480, ores: { titanium: 14, crystal: 7, quantum: 3 } },
+        { mk: 4, sec: 1500, ores: { crystal: 15, quantum: 8, darkmatter: 3 } },
+        { mk: 5, sec: 3600, ores: { quantum: 14, darkmatter: 7, astral: 3 } }
+      ];
+
+      function getMaxUnlockedSector() {
+        const conq = saveData.conqueredPlanets || [];
+        const maxConq = conq.length ? Math.max(...conq) : 1;
+        const maxStg = Math.max(1, saveData.lastStage || 1, maxConq);
+        return Math.min(20, Math.max(1, Math.ceil(maxStg / 5)));
+      }
+
+      function getSectorOreTable(sector) {
+        const s = Math.max(1, Math.min(20, sector || 1));
+        const raw = {
+          iron: Math.max(15, 80 - (s - 1) * 3.4),
+          titanium: 18 + Math.min(24, (s - 1) * 1.8) - Math.max(0, (s - 12) * 1.1),
+          crystal: 4 + (s - 1) * 1.4,
+          quantum: s >= 3 ? (s - 2) * 1.55 : 0,
+          darkmatter: s >= 6 ? (s - 5) * 1.25 : 0,
+          astral: s >= 11 ? (s - 10) * 1.15 : 0
+        };
+        const sum = Object.values(raw).reduce((a, b) => a + b, 0) || 1;
+        const out = {};
+        ORE_DEFS.forEach(o => { out[o.id] = raw[o.id] / sum; });
+        return out;
+      }
+
+      function rollOreForSector(sector) {
+        const tbl = getSectorOreTable(sector);
+        let r = Math.random();
+        for (const o of ORE_DEFS) {
+          r -= tbl[o.id];
+          if (r <= 0) return o.id;
+        }
+        return 'iron';
+      }
+
+      function getTotalForgeLv() {
+        const lvMap = (saveData.forge && saveData.forge.levels) || {};
+        return Object.values(lvMap).reduce((a, b) => a + (Number(b) || 0), 0);
+      }
+
+      function formatDurationShort(totalSec) {
+        const s = Math.max(0, Math.ceil(totalSec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = s % 60;
+        if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+        return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+      }
+
+      function checkForgeCompletion() {
+        if (!saveData.forge || !saveData.forge.activeJob) return false;
+        const job = saveData.forge.activeJob;
+        if (Date.now() < job.finishAt) return false;
+        saveData.forge.levels[job.weaponId] = Math.min(5, Math.max(job.targetMk, saveData.forge.levels[job.weaponId] || 0));
+        saveData.forge.activeJob = null;
+        writeSave();
+        const w = WEAPON_DEFS.find(x => x.id === job.weaponId);
+        const isKo = saveData.lang === 'ko';
+        showToast(isKo ? `⚒️ ${w ? w.name : job.weaponId} Mk.${job.targetMk} 제작 완료! (+5% ATK)` : `⚒️ ${w ? w.name : job.weaponId} Mk.${job.targetMk} Forged! (+5% ATK)`);
+        if (typeof Sound !== 'undefined' && Sound.levelUp) Sound.levelUp();
+        return true;
+      }
+
       function createNewRun() {
         const skin = SKINS.find(s => s.id === saveData.activeSkin) || SKINS[0];
         const vipMult = saveData.vip ? 1.3 : 1.0;
@@ -1209,7 +1318,10 @@
         const shipGrade = Math.max(1, Math.min(10, saveData.shipGrade || 1));
         const shipMightBonus = shipStage * 0.20 + (shipGrade - 1) * 0.04;
         const shipHpBonus = shipStage * 25 + (shipGrade - 1) * 5;
-        const mightMult = 1 + saveData.upgrades.might * 0.12 + conquestBonus + rpgMight + shipMightBonus;
+        const totalForgeLv = getTotalForgeLv();
+        const forgeMightBonus = totalForgeLv * 0.05;
+        const forgeSpdBonus = totalForgeLv * 0.01;
+        const mightMult = 1 + saveData.upgrades.might * 0.12 + conquestBonus + rpgMight + shipMightBonus + forgeMightBonus;
         const maxHp = 100 + saveData.upgrades.vitality * 25 + rpgHp + shipHpBonus;
         const magnetBase = 95 * (1 + saveData.upgrades.magnet * 0.22) * (skin.id === 'valkyrie' ? 1.2 : 1);
         const greedMult = (1 + saveData.upgrades.greed * 0.20) * (skin.id === 'valkyrie' ? 1.25 : 1) * vipMult;
@@ -1224,7 +1336,7 @@
           skin,
           player: {
             x: 0, y: 0, r: 15, hp: maxHp, maxHp, regen: 0.45,
-            speed: 220, magnet: magnetBase, might: mightMult, greed: greedMult,
+            speed: Math.round(220 * (1 + forgeSpdBonus)), magnet: magnetBase, might: mightMult, greed: greedMult,
             crit: critChance, haste: baseHaste, xpMult: vipMult,
             level: Math.max(1, saveData.lastLevel || 1), xp: 0, xpNext: (() => { let xn = 12; const lv = Math.max(1, saveData.lastLevel || 1); for (let i = 1; i < lv; i++) xn = Math.floor(xn * 1.28 + 6); return xn; })(), invuln: 0,
             dashCd: 0, dashMaxCd: 2.2, dashTime: 0, dashDx: 1, dashDy: 0
@@ -1645,8 +1757,9 @@
         if (el('langSelect')) el('langSelect').value = I18N[saveData.lang] ? saveData.lang : 'en';
         const tabs = document.querySelectorAll('.lobby-tab');
         if (tabs[0]) tabs[0].textContent = d.tabCore;
-        if (tabs[1]) tabs[1].textContent = d.tabHangar;
-        if (tabs[2]) tabs[2].textContent = saveData.lang === 'ko' ? '🏆 랭킹' : saveData.lang === 'ja' ? '🏆 ランキング' : saveData.lang === 'zh' ? '🏆 排行榜' : '🏆 RANKING';
+        if (tabs[1]) tabs[1].textContent = saveData.lang === 'ko' ? '⛏️ 채굴·제작' : saveData.lang === 'ja' ? '⛏️ 採掘・製作' : saveData.lang === 'zh' ? '⛏️ 采矿·锻造' : '⛏️ MINE';
+        if (tabs[2]) tabs[2].textContent = d.tabHangar;
+        if (tabs[3]) tabs[3].textContent = saveData.lang === 'ko' ? '🏆 랭킹' : saveData.lang === 'ja' ? '🏆 ランキング' : saveData.lang === 'zh' ? '🏆 排行榜' : '🏆 RANKING';
         const stgChk = saveData.savedRun ? saveData.savedRun.stage : (saveData.lastStage || 1);
         el('btnStartGame').textContent = saveData.savedRun
           ? `${d.launch} · STG ${stgChk} (LV.${saveData.savedRun.level})`
@@ -1816,7 +1929,9 @@
           const shipGrade = Math.max(1, Math.min(10, saveData.shipGrade || 1));
           const shipMightBonus = shipStage * 0.20 + (shipGrade - 1) * 0.04;
           const shipHpBonus = shipStage * 25 + (shipGrade - 1) * 5;
-          const mightMult = 1 + (saveData.upgrades.might || 0) * 0.12 + conquestBonus + rpgMight + shipMightBonus;
+          const totalForgeLv = getTotalForgeLv();
+          const forgeMightBonus = totalForgeLv * 0.05;
+          const mightMult = 1 + (saveData.upgrades.might || 0) * 0.12 + conquestBonus + rpgMight + shipMightBonus + forgeMightBonus;
           const maxHp = 100 + (saveData.upgrades.vitality || 0) * 25 + rpgHp + shipHpBonus;
           const magnetBase = Math.round(95 * (1 + (saveData.upgrades.magnet || 0) * 0.22) * (skin.id === 'valkyrie' ? 1.2 : 1));
           const greedMult = (1 + (saveData.upgrades.greed || 0) * 0.20) * (skin.id === 'valkyrie' ? 1.25 : 1) * vipMult;
@@ -1844,8 +1959,8 @@
           }
           if (el('lobbyStatsBreakdown')) {
             el('lobbyStatsBreakdown').textContent = isKoStats
-              ? `🎖️ 파일럿 LV.${rpgLv} (+${Math.round(rpgMight * 100)}% ATK) · 🚀 ${shipStage + 1}단계 ${shipGrade}등급 (+${Math.round(shipMightBonus * 100)}% ATK) · 🪐 정복 ${conqCnt} (+${conqCnt * 2}% ATK)`
-              : `🎖️ Pilot LV.${rpgLv} (+${Math.round(rpgMight * 100)}% ATK) · 🚀 STG ${shipStage + 1} GRD ${shipGrade} (+${Math.round(shipMightBonus * 100)}% ATK) · 🪐 ${conqCnt} Conquered (+${conqCnt * 2}% ATK)`;
+              ? `🎖️ 파일럿 LV.${rpgLv} (+${Math.round(rpgMight * 100)}%) · 🚀 ${shipStage + 1}단계 ${shipGrade}등급 (+${Math.round(shipMightBonus * 100)}%) · 🪐 정복 ${conqCnt} (+${conqCnt * 2}%) · ⚒️ 제작 ${totalForgeLv} (+${Math.round(forgeMightBonus * 100)}%)`
+              : `🎖️ Pilot LV.${rpgLv} (+${Math.round(rpgMight * 100)}%) · 🚀 STG ${shipStage + 1} GRD ${shipGrade} (+${Math.round(shipMightBonus * 100)}%) · 🪐 ${conqCnt} Conq (+${conqCnt * 2}%) · ⚒️ Forge ${totalForgeLv} (+${Math.round(forgeMightBonus * 100)}%)`;
           }
         }
 
@@ -2056,7 +2171,7 @@
               </div>
               <div class="flex items-center gap-1.5 mb-1">
                 <span class="text-base leading-none shrink-0">${w.icon}</span>
-                <span class="text-[11px] font-extrabold text-slate-100 truncate">${w.name}</span>
+                <span class="text-[11px] font-extrabold text-slate-100 truncate">${w.name}</span>${(saveData.forge && saveData.forge.levels && saveData.forge.levels[w.id]) ? `<span class="shrink-0 text-[9px] font-black px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40">Mk.${saveData.forge.levels[w.id]}</span>` : ''}
               </div>
               <p class="text-[10px] text-slate-400 leading-snug mb-1.5">${w.desc}</p>
             </div>
@@ -2152,6 +2267,8 @@
         }
 
 
+
+        if (typeof renderMiningTab === 'function') renderMiningTab();
 
         // Render Pinned My Rank Card + Top 1,000 Leaderboard
         if (el('lobbyPilotInput')) el('lobbyPilotInput').value = saveData.pilotName || 'PILOT-01';
@@ -6017,14 +6134,278 @@
       canvas.addEventListener('touchend', () => endPointer(true));
       canvas.addEventListener('touchcancel', () => endPointer(false));
 
+      function renderMiningTab() {
+        checkForgeCompletion();
+        const sectorCard = el('miningSectorCard');
+        const oresCard = el('miningOresCard');
+        const forgeCard = el('miningForgeCard');
+        if (!sectorCard || !oresCard || !forgeCard) return;
+
+        const isKo = saveData.lang === 'ko';
+        const m = saveData.mining;
+        const maxSec = getMaxUnlockedSector();
+        if (!m.sector || m.sector < 1) m.sector = 1;
+        if (m.sector > maxSec) m.sector = maxSec;
+
+        const stgStart = (m.sector - 1) * 5 + 1;
+        const stgEnd = m.sector * 5;
+        const probs = getSectorOreTable(m.sector);
+        const now = Date.now();
+        const elapsedSec = Math.min(8 * 3600, Math.max(0, Math.floor((now - (m.lastCollect || now)) / 1000)));
+        const cycles = Math.floor(elapsedSec / 20);
+        const yieldPerCycle = 1 + Math.floor((m.drillLv - 1) / 4);
+        const pendingOres = cycles * yieldPerCycle;
+        const pendingGold = cycles * (m.sector * 2 + m.drillLv * 2);
+        const drillMaxLv = 20;
+        const drillCost = Math.floor(150 * Math.pow(1.42, m.drillLv - 1));
+        const manualCdLeft = Math.max(0, Math.ceil(15 - (now - (m.lastManualDrill || 0)) / 1000));
+
+        sectorCard.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div>
+              <div class="text-xs font-extrabold text-cyan-300">${isKo ? `⛏️ 섹터 ${m.sector} 채굴기` : `⛏️ SECTOR ${m.sector} PLANET MINER`}</div>
+              <div class="text-[10px] text-slate-400">${isKo ? `행성 STG ${stgStart}~${stgEnd} (해금 ${maxSec}/20 섹터)` : `Planets STG ${stgStart}-${stgEnd} (Unlocked ${maxSec}/20)`}</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="btnSectorPrev" class="px-2 py-1 rounded-lg text-[10px] font-black bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" ${m.sector <= 1 ? 'disabled style="opacity:0.4"' : ''}>◀</button>
+              <span class="font-display text-[11px] font-black text-white px-1.5">S${m.sector}</span>
+              <button id="btnSectorNext" class="px-2 py-1 rounded-lg text-[10px] font-black bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" ${m.sector >= maxSec ? 'disabled style="opacity:0.4"' : ''}>▶</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1 mb-2">
+            ${ORE_DEFS.map(o => {
+              const pct = Math.round(probs[o.id] * 100);
+              return `<div class="rounded-lg px-1.5 py-1 border text-center ${o.bg}">
+                <div class="text-[10px] leading-none">${o.icon}</div>
+                <div class="text-[9px] font-black ${o.color} mt-0.5">${pct}%</div>
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="bg-slate-950/75 rounded-xl p-2 border border-slate-800/80 mb-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold text-slate-300">${isKo ? `자동 채굴 누적 (${formatDurationShort(elapsedSec)} / 8h)` : `Auto-Mining (${formatDurationShort(elapsedSec)} / 8h)`}</div>
+              <div class="text-xs font-black text-emerald-300 mt-0.5">⛏️ ${pendingOres} ${isKo ? '광석' : 'Ores'} · 🪙 +${pendingGold.toLocaleString()}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btnCollectMining" class="px-2.5 py-1.5 rounded-lg text-[10px] font-black bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/45 neon-btn" ${cycles <= 0 ? 'disabled style="opacity:0.45"' : ''}>${isKo ? '수확' : 'COLLECT'}</button>
+              <button id="btnCollectMining2x" class="px-2 py-1.5 rounded-lg text-[10px] font-black bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border border-amber-400/50 neon-btn" ${cycles <= 0 ? 'disabled style="opacity:0.45"' : ''}>📺 2x</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnManualDrill" class="py-1.5 px-2 rounded-xl text-[10px] font-black border transition neon-btn ${manualCdLeft > 0 ? 'bg-slate-900 text-slate-500 border-slate-800' : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border-emerald-400/45'}" ${manualCdLeft > 0 ? 'disabled' : ''}>
+              ${manualCdLeft > 0 ? `⏳ ${manualCdLeft}s` : (isKo ? `⚡ 즉시 시추 (+${3 + Math.floor(m.drillLv / 3)}광석)` : `⚡ DRILL NOW (+${3 + Math.floor(m.drillLv / 3)})`)}
+            </button>
+            <button id="btnUpgradeDrill" class="py-1.5 px-2 rounded-xl text-[10px] font-black border transition neon-btn ${m.drillLv >= drillMaxLv ? 'bg-slate-900 text-amber-300 border-amber-500/30' : (saveData.gold >= drillCost ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-400/45' : 'bg-slate-900 text-slate-400 border-slate-800')}">
+              ${m.drillLv >= drillMaxLv ? `🔩 DRILL MAX (LV.${drillMaxLv})` : (isKo ? `🔩 드릴 LV.${m.drillLv}→${m.drillLv + 1} (🪙${drillCost.toLocaleString()})` : `🔩 DRILL LV.${m.drillLv}→${m.drillLv + 1} (🪙${drillCost.toLocaleString()})`)}
+            </button>
+          </div>
+        `;
+
+        oresCard.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-extrabold text-slate-200">${isKo ? '🎒 보유 광석 창고' : '🎒 ORE INVENTORY'}</span>
+            <span class="text-[10px] text-slate-400">${isKo ? '5행성마다 희귀광석 확률↑' : 'Rarer ores every 5 stages'}</span>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            ${ORE_DEFS.map(o => `
+              <div class="rounded-xl p-1.5 border text-center ${o.bg}">
+                <div class="text-sm leading-none">${o.icon}</div>
+                <div class="text-[9px] text-slate-300 truncate mt-0.5">${isKo ? o.nameKo : o.nameEn}</div>
+                <div class="font-display text-xs font-black ${o.color} tabular-nums">${(m.ores[o.id] || 0).toLocaleString()}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+        const activeJob = saveData.forge.activeJob;
+        const totalForgeLv = getTotalForgeLv();
+        let activeJobHtml = '';
+        if (activeJob) {
+          const w = WEAPON_DEFS.find(x => x.id === activeJob.weaponId);
+          const remSec = Math.max(0, Math.ceil((activeJob.finishAt - now) / 1000));
+          const totalSec = Math.max(1, Math.ceil((activeJob.finishAt - activeJob.startAt) / 1000));
+          const pct = Math.min(100, Math.round(((totalSec - remSec) / totalSec) * 100));
+          activeJobHtml = `
+            <div class="bg-amber-500/10 border border-amber-400/50 rounded-xl p-2 mb-2">
+              <div class="flex items-center justify-between text-[11px] font-extrabold text-amber-200 mb-1">
+                <span>⚒️ ${w ? w.icon : '🔧'} ${w ? w.name : activeJob.weaponId} → Mk.${activeJob.targetMk}</span>
+                <span class="font-display tabular-nums">⏳ ${formatDurationShort(remSec)}</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden mb-2">
+                <div class="h-full bg-gradient-to-r from-amber-400 to-orange-400" style="width:${pct}%"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="btnForgeAdFinish" class="py-1 rounded-lg text-[10px] font-black bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/45 neon-btn">${isKo ? '📺 광고로 즉시 완료' : '📺 AD FINISH'}</button>
+                <button id="btnForgeGemFinish" class="py-1 rounded-lg text-[10px] font-black bg-cyan-500/25 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/45 neon-btn">${isKo ? '💎 5 젬 즉시 완료' : '💎 5 GEMS FINISH'}</button>
+              </div>
+            </div>
+          `;
+        }
+
+        forgeCard.innerHTML = `
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-extrabold text-amber-300">${isKo ? '⚒️ 무기 대장간 (영구 강화)' : '⚒️ WEAPON FORGE (PERMANENT)'}</span>
+            <span class="text-[10px] font-black text-emerald-300">+${totalForgeLv * 5}% ATK · +${totalForgeLv}% SPD</span>
+          </div>
+          ${activeJobHtml}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            ${WEAPON_DEFS.map(w => {
+              const curMk = saveData.forge.levels[w.id] || 0;
+              const isMax = curMk >= 5;
+              const rec = isMax ? null : FORGE_RECIPES[curMk];
+              const canAfford = rec && Object.entries(rec.ores).every(([oid, qty]) => (m.ores[oid] || 0) >= qty);
+              const costHtml = rec ? Object.entries(rec.ores).map(([oid, qty]) => {
+                const od = ORE_DEFS.find(x => x.id === oid);
+                const have = m.ores[oid] || 0;
+                return `<span class="${have >= qty ? 'text-slate-200' : 'text-rose-400'}">${od.icon}${have}/${qty}</span>`;
+              }).join(' ') : '';
+              return `
+                <div class="bg-slate-950/75 rounded-xl p-2 border ${isMax ? 'border-amber-400/50' : 'border-slate-800/80'} flex flex-col justify-between gap-1.5">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[11px] font-extrabold text-white truncate">${w.icon} ${w.name}</span>
+                    <span class="text-[9px] font-black px-1.5 py-0.5 rounded ${isMax ? 'bg-amber-400/25 text-amber-300' : 'bg-slate-800 text-cyan-300'}">Mk.${curMk}/5</span>
+                  </div>
+                  ${isMax
+                    ? `<div class="text-[10px] font-bold text-amber-300">✨ MAX FORGED (+25% ATK)</div>`
+                    : `<div class="flex flex-wrap gap-1.5 text-[9px] font-bold">${costHtml}</div>
+                       <button data-forge-wep="${w.id}" class="w-full py-1 rounded-lg text-[10px] font-black border transition ${(!activeJob && canAfford) ? 'bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border-amber-400/50 neon-btn' : 'bg-slate-900 text-slate-500 border-slate-800'}" ${(!activeJob && canAfford) ? '' : 'disabled'}>
+                         ${activeJob ? (isKo ? '대장간 가동 중' : 'FORGE BUSY') : (isKo ? `⚒️ Mk.${curMk + 1} 제작 (${formatDurationShort(rec.sec)})` : `⚒️ FORGE Mk.${curMk + 1} (${formatDurationShort(rec.sec)})`)}
+                       </button>`
+                  }
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        // Wire events
+        if (el('btnSectorPrev')) el('btnSectorPrev').addEventListener('click', () => {
+          if (m.sector > 1) { m.sector--; writeSave(); renderMiningTab(); Sound.gem(); }
+        });
+        if (el('btnSectorNext')) el('btnSectorNext').addEventListener('click', () => {
+          if (m.sector < maxSec) { m.sector++; writeSave(); renderMiningTab(); Sound.gem(); }
+        });
+
+        const doCollect = (mult) => {
+          if (cycles <= 0) return;
+          const totalDrops = pendingOres * mult;
+          const totalGold = pendingGold * mult;
+          const summary = {};
+          for (let i = 0; i < totalDrops; i++) {
+            const oid = rollOreForSector(m.sector);
+            m.ores[oid] = (m.ores[oid] || 0) + 1;
+            summary[oid] = (summary[oid] || 0) + 1;
+          }
+          saveData.gold += totalGold;
+          m.lastCollect = Date.now();
+          writeSave();
+          renderLobby();
+          Sound.levelUp();
+          const dropTxt = Object.entries(summary).map(([oid, c]) => `${ORE_DEFS.find(x => x.id === oid).icon}x${c}`).join(' ');
+          showToast(`⛏️ +${totalGold}🪙 · ${dropTxt}`);
+        };
+
+        if (el('btnCollectMining')) el('btnCollectMining').addEventListener('click', () => { Sound.init(); doCollect(1); });
+        if (el('btnCollectMining2x')) el('btnCollectMining2x').addEventListener('click', () => {
+          Sound.init();
+          AdManager.showAd('rewarded', () => doCollect(2));
+        });
+
+        if (el('btnManualDrill')) el('btnManualDrill').addEventListener('click', () => {
+          Sound.init();
+          const nowTs = Date.now();
+          if (nowTs - (m.lastManualDrill || 0) < 15000) return;
+          m.lastManualDrill = nowTs;
+          const cnt = 3 + Math.floor(m.drillLv / 3);
+          const goldBonus = m.sector * 8 + m.drillLv * 5;
+          const summary = {};
+          for (let i = 0; i < cnt; i++) {
+            const oid = rollOreForSector(m.sector);
+            m.ores[oid] = (m.ores[oid] || 0) + 1;
+            summary[oid] = (summary[oid] || 0) + 1;
+          }
+          saveData.gold += goldBonus;
+          writeSave();
+          renderLobby();
+          Sound.gem();
+          const dropTxt = Object.entries(summary).map(([oid, c]) => `${ORE_DEFS.find(x => x.id === oid).icon}x${c}`).join(' ');
+          showToast(`⚡ +${goldBonus}🪙 · ${dropTxt}`);
+        });
+
+        if (el('btnUpgradeDrill')) el('btnUpgradeDrill').addEventListener('click', () => {
+          Sound.init();
+          if (m.drillLv >= drillMaxLv) return;
+          if (saveData.gold < drillCost) return showToast(isKo ? '골드(🪙)가 부족합니다!' : 'Not enough Gold!');
+          saveData.gold -= drillCost;
+          m.drillLv++;
+          writeSave();
+          renderLobby();
+          Sound.levelUp();
+          showToast(isKo ? `🔩 드릴 LV.${m.drillLv} 업그레이드 완료!` : `🔩 Drill upgraded to LV.${m.drillLv}!`);
+        });
+
+        if (el('btnForgeAdFinish')) el('btnForgeAdFinish').addEventListener('click', () => {
+          Sound.init();
+          if (!saveData.forge.activeJob) return;
+          AdManager.showAd('rewarded', () => {
+            saveData.forge.activeJob.finishAt = Date.now();
+            checkForgeCompletion();
+            renderLobby();
+          });
+        });
+
+        if (el('btnForgeGemFinish')) el('btnForgeGemFinish').addEventListener('click', () => {
+          Sound.init();
+          if (!saveData.forge.activeJob) return;
+          if (saveData.gems < 5) return showToast(isKo ? '젬(💎)이 부족합니다!' : 'Not enough Gems!');
+          saveData.gems -= 5;
+          saveData.forge.activeJob.finishAt = Date.now();
+          checkForgeCompletion();
+          renderLobby();
+        });
+
+        forgeCard.querySelectorAll('[data-forge-wep]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            Sound.init();
+            if (saveData.forge.activeJob) return;
+            const wid = btn.dataset.forgeWep;
+            const curMk = saveData.forge.levels[wid] || 0;
+            if (curMk >= 5) return;
+            const rec = FORGE_RECIPES[curMk];
+            const ok = Object.entries(rec.ores).every(([oid, qty]) => (m.ores[oid] || 0) >= qty);
+            if (!ok) return showToast(isKo ? '광석이 부족합니다!' : 'Not enough ores!');
+            Object.entries(rec.ores).forEach(([oid, qty]) => { m.ores[oid] -= qty; });
+            const nowTs = Date.now();
+            saveData.forge.activeJob = {
+              weaponId: wid,
+              targetMk: rec.mk,
+              startAt: nowTs,
+              finishAt: nowTs + rec.sec * 1000
+            };
+            writeSave();
+            renderMiningTab();
+            Sound.gem();
+            showToast(isKo ? `⚒️ Mk.${rec.mk} 제작을 시작했습니다!` : `⚒️ Forging Mk.${rec.mk} started!`);
+          });
+        });
+      }
+
+      setInterval(() => {
+        if (typeof state !== 'undefined' && state === 'LOBBY') {
+          const mt = el('tab-mining');
+          if (mt && !mt.classList.contains('hidden')) renderMiningTab();
+          else checkForgeCompletion();
+        }
+      }, 1000);
+
       // Lobby Tabs
       document.querySelectorAll('.lobby-tab').forEach(btn => {
         btn.addEventListener('click', () => {
           const target = btn.dataset.tab;
           document.querySelectorAll('.lobby-tab').forEach(b => {
             const on = b.dataset.tab === target;
-            b.className = `lobby-tab py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all ${
-              on ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-400 hover:text-white'
+            b.className = `lobby-tab py-2 rounded-xl text-[10px] sm:text-xs font-extrabold tracking-wide transition-all whitespace-nowrap truncate px-1.5 ${
+              on ? 'bg-gradient-to-r from-cyan-500/25 to-sky-500/20 text-cyan-200 border border-cyan-400/45 shadow-[0_0_14px_rgba(34,211,238,0.18)]' : 'text-slate-400 hover:text-white'
             }`;
           });
           document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${target}`));
