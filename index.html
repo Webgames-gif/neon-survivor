@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON SURVIVOR: OVERDRIVE | 무료 우주 서바이버 슈팅 게임</title>
-  <meta name="game-version" content="V1.1209.02" />
+  <meta name="game-version" content="V1.1210.01" />
   <link rel="canonical" href="https://neonsurvivoroverdrive.vercel.app/" />
   <meta name="description" content="NEON SURVIVOR: OVERDRIVE - 10종의 영구 무기, 10단계 우주선 진화, 100개 행성 정복을 즐기는 무료 HTML5 뱀서라이크 우주 슈팅 게임." />
   <meta property="og:type" content="website" />
@@ -12,6 +12,9 @@
   <meta property="og:description" content="10종의 영구 무기와 10단계 우주선 진화로 100개 행성을 정복하는 무료 HTML5 우주 슈팅 게임!" />
   <meta property="og:url" content="https://neonsurvivoroverdrive.vercel.app/" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- Telegram Mini App & Monetag SDK (Zone 12461359) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="//libtl.com/sdk.js" data-zone="12461359" data-sdk="show_12461359"></script>
   <!-- Google AdSense & H5 Games Ad Placement API (ca-pub-9508943088537210 를 본인 애드센스 게시자 ID로 교체하세요) -->
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9508943088537210" crossorigin="anonymous"></script>
   <script>
@@ -224,7 +227,7 @@
             <h1 class="font-display text-sm sm:text-2xl font-black tracking-wide bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1209.02</span>
+            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1210.01</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-2 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-2 py-1 rounded-xl flex items-center gap-1" title="프리미엄 젬">
@@ -671,7 +674,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1209.02';
+      const GAME_VERSION = 'V1.1210.01';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1638,6 +1641,7 @@
           ? `${d.launch} · STG ${stgChk} (LV.${saveData.savedRun.level})`
           : (stgChk > 1 ? `${d.launch} (STG ${stgChk})` : d.launch);
         if (el('btnLobbyExit')) el('btnLobbyExit').textContent = d.lobbyExitBtn;
+        if (el('dailyBtnLabel')) el('dailyBtnLabel').textContent = d.daily || '🎁 DAILY SUPPLY';
         if (el('exitTitle')) el('exitTitle').textContent = d.exitTitle;
         if (el('exitDesc')) el('exitDesc').textContent = d.exitDesc;
         if (el('btnReturnFromExit')) el('btnReturnFromExit').textContent = d.exitReturnBtn;
@@ -6118,6 +6122,27 @@
           }
           const net = saveData.adStats.network || 'adsense';
           const adBreakReady = typeof window.adBreak === 'function' && !String(window.adBreak).includes('adsbygoogle.push');
+          const isTMA = !!(window.Telegram && window.Telegram.WebApp && (window.Telegram.WebApp.initData || (window.Telegram.WebApp.platform && window.Telegram.WebApp.platform !== 'unknown')));
+          // 0) Live Monetag Telegram Mini App SDK (Zone 12461359)
+          if (typeof window.show_12461359 === 'function' && (isTMA || !adBreakReady)) {
+            const wasMuted = Sound.muted;
+            Sound.muted = true;
+            const reqVar = String(title || 'ad').replace(/[^a-zA-Z0-9_.-]/g, '_').slice(0, 32) || 'ad';
+            window.show_12461359({ requestVar: reqVar }).then((result) => {
+              Sound.muted = wasMuted;
+              if (result && result.reward_event_type === 'non_valued' && type === 'rewarded') {
+                showToast('Watch the full ad to claim your reward.');
+                return;
+              }
+              this.recordStat(type);
+              onReward();
+            }).catch(() => {
+              Sound.muted = wasMuted;
+              if (type === 'interstitial') onReward();
+              else this.runSimulatedAd(type, title, 'monetag', onReward);
+            });
+            return;
+          }
           // 1) Live Google AdSense H5 Games (Ad Placement API)
           if (net === 'adsense' && adBreakReady) {
             const wasMuted = Sound.muted;
@@ -6366,7 +6391,16 @@
       }
 
       window.onload = () => {
-        loadSave(); PortalSDK.init(); resizeCanvas(); renderLobby(); setOverlayState('LOBBY'); syncGlobalLeaderboard(false);
+        try {
+        if (window.Telegram && window.Telegram.WebApp) {
+          window.Telegram.WebApp.ready();
+          window.Telegram.WebApp.expand();
+          if ((window.Telegram.WebApp.initData || (window.Telegram.WebApp.platform && window.Telegram.WebApp.platform !== 'unknown')) && typeof window.show_12461359 === 'function') {
+            window.show_12461359({ type: 'preload', timeout: 5 }).catch(() => {});
+          }
+        }
+      } catch (e) {}
+      loadSave(); PortalSDK.init(); resizeCanvas(); renderLobby(); setOverlayState('LOBBY'); syncGlobalLeaderboard(false);
         if (el('gameVersionBadge')) el('gameVersionBadge').textContent = GAME_VERSION;
         if (justUpdatedVersion) {
           setTimeout(() => showToast(`${tDict().autoUpdatedMsg} (${justUpdatedVersion})`), 400);
