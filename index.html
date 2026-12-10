@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON SURVIVOR: OVERDRIVE | 무료 우주 서바이버 슈팅 게임</title>
-  <meta name="game-version" content="V1.1210.01" />
+  <meta name="game-version" content="V1.1210.03" />
   <link rel="canonical" href="https://neonsurvivoroverdrive.vercel.app/" />
   <meta name="description" content="NEON SURVIVOR: OVERDRIVE - 10종의 영구 무기, 10단계 우주선 진화, 100개 행성 정복을 즐기는 무료 HTML5 뱀서라이크 우주 슈팅 게임." />
   <meta property="og:type" content="website" />
@@ -227,7 +227,7 @@
             <h1 class="font-display text-sm sm:text-2xl font-black tracking-wide bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1210.01</span>
+            <span id="gameVersionBadge" class="font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 shadow-[0_0_12px_rgba(34,211,238,0.2)] tabular-nums">V1.1210.03</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-2 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-2 py-1 rounded-xl flex items-center gap-1" title="프리미엄 젬">
@@ -674,7 +674,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.01';
+      const GAME_VERSION = 'V1.1210.03';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -692,7 +692,7 @@
         gold: 180,
         gems: 30,
         vip: false,
-        lang: 'ko',
+        lang: 'en',
         userUid: '',
         pilotName: '',
         pilotLocked: false,
@@ -732,6 +732,7 @@
             saveData = {
               ...saveData,
               ...parsed,
+              lang: (parsed.lang && I18N[parsed.lang]) ? parsed.lang : (localStorage.getItem('neon_survivor_lang_v1') || 'en'),
               upgrades: { ...saveData.upgrades, ...(parsed.upgrades || {}) },
               unlockedSkins: Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : ['cyber'],
               adStats: { ...saveData.adStats, ...(parsed.adStats || {}) },
@@ -741,6 +742,10 @@
               planetWeapons: { ...saveData.planetWeapons, ...(parsed.planetWeapons || {}) }
             };
           }
+        } catch (e) {}
+        try {
+          const savedLang = localStorage.getItem('neon_survivor_lang_v1');
+          if (savedLang && I18N[savedLang]) saveData.lang = savedLang;
         } catch (e) {}
         let changed = false;
         if (hadExistingSave && (!prevSavedVer || compareVersions(GAME_VERSION, prevSavedVer) > 0)) {
@@ -931,8 +936,14 @@
         }
       }
 
+      const LANG_KEY = 'neon_survivor_lang_v1';
       function writeSave() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData)); } catch (e) {}
+        try {
+          if (saveData && saveData.lang && I18N[saveData.lang]) {
+            localStorage.setItem(LANG_KEY, saveData.lang);
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+        } catch (e) {}
       }
 
       // ==========================================
@@ -1184,7 +1195,7 @@
       let lastTs = 0;
       const keys = {};
       let levelUpActions = [];
-      const pointer = { active: false, startX: 0, startY: 0, currX: 0, currY: 0, dx: 0, dy: 0 };
+      const pointer = { active: false, isTouch: false, hasMoved: false, startX: 0, startY: 0, currX: 0, currY: 0, dx: 0, dy: 0 };
       let run = null;
 
       function createNewRun() {
@@ -1627,11 +1638,11 @@
         }
       };
 
-      function tDict() { return I18N[saveData.lang] || I18N.ko; }
+      function tDict() { return I18N[saveData.lang] || I18N.en; }
 
       function applyLanguage() {
         const d = tDict();
-        if (el('langSelect')) el('langSelect').value = I18N[saveData.lang] ? saveData.lang : 'ko';
+        if (el('langSelect')) el('langSelect').value = I18N[saveData.lang] ? saveData.lang : 'en';
         const tabs = document.querySelectorAll('.lobby-tab');
         if (tabs[0]) tabs[0].textContent = d.tabCore;
         if (tabs[1]) tabs[1].textContent = d.tabHangar;
@@ -2666,6 +2677,7 @@
           passives: { ...run.passives },
           attachedCount: run.attachedParts.length
         };
+        if (el('langSelect') && I18N[el('langSelect').value]) saveData.lang = el('langSelect').value;
         writeSave();
       }
 
@@ -5974,28 +5986,36 @@
       });
       window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-      function startPointer(x, y) {
+      function startPointer(x, y, isTouch = false) {
         if (state !== 'PLAYING') return;
         Sound.init();
-        pointer.active = true; pointer.startX = x; pointer.startY = y;
+        pointer.active = true; pointer.isTouch = !!isTouch; pointer.hasMoved = false;
+        pointer.startX = x; pointer.startY = y;
         pointer.currX = x; pointer.currY = y; pointer.dx = 0; pointer.dy = 0;
       }
       function movePointer(x, y) {
         if (!pointer.active) return;
         const dx = x - pointer.startX, dy = y - pointer.startY, d = Math.hypot(dx, dy);
         if (d > 4) {
+          if (d > 6) pointer.hasMoved = true;
           const clamp = Math.min(d, 42) / 42;
           pointer.dx = (dx / d) * clamp; pointer.dy = (dy / d) * clamp;
         } else { pointer.dx = 0; pointer.dy = 0; }
       }
-      function endPointer() { pointer.active = false; pointer.dx = 0; pointer.dy = 0; }
+      function endPointer(isTouchEnd = false) {
+        const shouldDash = pointer.active && (isTouchEnd || pointer.isTouch) && pointer.hasMoved && state === 'PLAYING';
+        pointer.active = false; pointer.isTouch = false; pointer.hasMoved = false;
+        pointer.dx = 0; pointer.dy = 0;
+        if (shouldDash) triggerDash();
+      }
 
-      canvas.addEventListener('mousedown', (e) => startPointer(e.clientX, e.clientY));
+      canvas.addEventListener('mousedown', (e) => startPointer(e.clientX, e.clientY, false));
       window.addEventListener('mousemove', (e) => movePointer(e.clientX, e.clientY));
-      window.addEventListener('mouseup', endPointer);
-      canvas.addEventListener('touchstart', (e) => { if (e.touches[0]) startPointer(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      window.addEventListener('mouseup', () => endPointer(false));
+      canvas.addEventListener('touchstart', (e) => { if (e.touches[0]) startPointer(e.touches[0].clientX, e.touches[0].clientY, true); }, { passive: true });
       canvas.addEventListener('touchmove', (e) => { if (e.touches[0]) movePointer(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-      canvas.addEventListener('touchend', endPointer);
+      canvas.addEventListener('touchend', () => endPointer(true));
+      canvas.addEventListener('touchcancel', () => endPointer(false));
 
       // Lobby Tabs
       document.querySelectorAll('.lobby-tab').forEach(btn => {
