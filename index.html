@@ -235,7 +235,7 @@
             <h1 class="font-display text-[13px] sm:text-2xl font-black tracking-wide leading-tight bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="shrink-0 font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 tabular-nums">V1.1210.13</span>
+            <span id="gameVersionBadge" class="shrink-0 font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 tabular-nums">V1.1210.14</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg flex items-center gap-1 shrink-0" title="프리미엄 젬">
@@ -745,7 +745,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.13';
+      const GAME_VERSION = 'V1.1210.14';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1434,7 +1434,11 @@
         const baseHaste = 1 + saveData.upgrades.cooldown * 0.08 + (skin.id === 'crimson' ? 0.12 : 0);
 
         return {
-          time: 0, kills: 0, gold: 0, stage: Math.max(1, saveData.lastStage || 1), planet: null,
+          time: 0, kills: 0, gold: 0,
+          stage: (window._pendingWarpLaunch ? window._pendingWarpLaunch.targetStage : Math.max(1, saveData.lastStage || 1)),
+          isWarpReclaim: !!window._pendingWarpLaunch,
+          returnStage: (window._pendingWarpLaunch ? window._pendingWarpLaunch.returnStage : Math.max(1, saveData.lastStage || 1)),
+          planet: null,
           revivesLeft: saveData.vip ? 2 : 1,
           goldClaimed: false, shake: 0, spawnTimer: 0, nextBossTime: 45, bossWarned: false,
           combo: 0, comboTimer: 0,
@@ -2905,7 +2909,7 @@
 
       function startNewGame() {
         Sound.init();
-        run = createNewRun();
+        run = createNewRun(); window._pendingWarpLaunch = null;
         spawnNextPlanet();
         setOverlayState('PLAYING');
         updateHud();
@@ -3049,9 +3053,10 @@
           saveData.gold += run.gold;
           run.gold = 0;
         }
-        saveData.lastStage = Math.max(1, run.stage || 1);
+        if (!run.isWarpReclaim) saveData.lastStage = Math.max(1, run.stage || 1);
         saveData.lastLevel = Math.max(saveData.lastLevel || 1, run.player.level || 1);
         awardRunRpgExp();
+        if (run.isWarpReclaim) { writeSave(); return; }
         saveData.savedRun = {
           stage: run.stage,
           time: run.time,
@@ -3670,7 +3675,7 @@
 
       function triggerGameOver() {
         saveData.savedRun = null;
-        saveData.lastStage = Math.max(1, run.stage || 1);
+        if (!run.isWarpReclaim) saveData.lastStage = Math.max(1, run.stage || 1);
         saveData.lastLevel = Math.max(saveData.lastLevel || 1, run.player.level || 1);
         setOverlayState('GAMEOVER');
         el('goTime').textContent = formatTime(run.time);
@@ -4498,6 +4503,21 @@
               showToast(`🪐 NEW PLANET CONQUERED! +15 💎 & +2% Might!`);
             }
             const bonusGold = Math.round(45 + cleared * 28);
+            if (run.isWarpReclaim) {
+              run.gold += bonusGold;
+              registerCurrentRunScore();
+              claimRunGold(1);
+              awardRunRpgExp();
+              saveData.lastStage = Math.max(1, run.returnStage || saveData.lastStage || 1);
+              writeSave();
+              Sound.levelUp();
+              const isKoWarp = saveData.lang === 'ko';
+              showToast(isKoWarp ? `🪐 STG ${cleared} 재탈환 전투 완료! (+${bonusGold} 🪙) 로비로 복귀합니다.` : `🪐 STG ${cleared} Reclaim Clear! (+${bonusGold} 🪙) Returning to Lobby.`);
+              run = null;
+              setOverlayState('LOBBY');
+              renderLobby();
+              return;
+            }
             run.stage++; saveData.lastStage = run.stage; writeSave();
             run.gold += bonusGold;
             p.hp = Math.min(p.maxHp, p.hp + 35);
@@ -5684,39 +5704,36 @@
           ctx.translate(pl.x, pl.y);
           drawPlanetVisual(ctx, pl, pl.r, rot, true, tNow);
 
-          // Planted Overlord Flag & Profile above Planet
+          // Big Overlord Flag & Profile INSIDE Planet Center
           const pOvDraw = getPlanetOverlord(pl.id);
-          ctx.strokeStyle = pOvDraw.isUser ? '#fbbf24' : '#e2e8f0';
-          ctx.lineWidth = 2;
+          const boxW = Math.min(pl.r * 1.65, 136);
+          const boxH = 58;
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
+          ctx.strokeStyle = pOvDraw.isUser ? 'rgba(251, 191, 36, 0.85)' : 'rgba(56, 189, 248, 0.65)';
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.moveTo(0, -pl.r + 2);
-          ctx.lineTo(0, -pl.r - 18);
-          ctx.stroke();
-          ctx.font = '700 14px Inter, sans-serif';
-          ctx.textAlign = 'left';
-          ctx.fillText(pOvDraw.flag || '🚩', 2, -pl.r - 10);
-
-          // Overlord badge pill
-          ctx.font = '800 10px Inter, sans-serif';
-          ctx.textAlign = 'center';
-          const ovBadgeTxt = `${pOvDraw.isUser ? '👑 ' : ''}${pOvDraw.flag || '🚩'} ${pOvDraw.name} · ${pOvDraw.score.toLocaleString()}`;
-          const tw = Math.min(220, ctx.measureText(ovBadgeTxt).width + 14);
-          ctx.fillStyle = pOvDraw.isUser ? 'rgba(245, 158, 11, 0.25)' : 'rgba(15, 23, 42, 0.8)';
-          ctx.strokeStyle = pOvDraw.isUser ? '#fbbf24' : 'rgba(56, 189, 248, 0.55)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(-tw / 2, -pl.r - 54, tw, 17, 6);
-          else ctx.rect(-tw / 2, -pl.r - 54, tw, 17);
+          if (ctx.roundRect) ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 12);
+          else ctx.rect(-boxW / 2, -boxH / 2, boxW, boxH);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = pOvDraw.isUser ? '#fde68a' : '#e0f2fe';
-          ctx.fillText(ovBadgeTxt, 0, -pl.r - 42);
+
+          ctx.textAlign = 'center';
+          ctx.font = '700 24px Inter, sans-serif';
+          ctx.fillText(`${pOvDraw.isUser ? '👑' : ''}${pOvDraw.flag || '🚩'}`, 0, -3);
+
+          ctx.font = '800 11px Inter, sans-serif';
+          ctx.fillStyle = pOvDraw.isUser ? '#fde68a' : '#f8fafc';
+          ctx.fillText(String(pOvDraw.name || 'GUARD').slice(0, 14), 0, 13);
+
+          ctx.font = '800 10px Inter, sans-serif';
+          ctx.fillStyle = pOvDraw.isUser ? '#fbbf24' : '#7dd3fc';
+          ctx.fillText(`${pOvDraw.score.toLocaleString()} pts`, 0, 25);
 
           // Planet name label
           ctx.font = '800 12px Inter, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = pl.rim;
-          ctx.fillText(`🪐 LV.${pl.id} ${pl.name}`, 0, -pl.r - 24);
+          ctx.fillText(`🪐 LV.${pl.id} ${pl.name}`, 0, -pl.r - 16);
           ctx.restore();
         }
 
@@ -6729,6 +6746,7 @@
         });
       }
       function launchMissionNow() {
+        if (window._pendingWarpLaunch) { startNewGame(); return; }
         if (saveData.savedRun) resumeSavedRun();
         else startNewGame();
       }
@@ -6782,17 +6800,16 @@
       if (el('btnPModalWarp')) {
         el('btnPModalWarp').addEventListener('click', () => {
           Sound.init();
-          if (saveData.lastStage !== selectedWarpPlanetId) {
-            saveData.savedRun = null;
-          }
-          saveData.lastStage = selectedWarpPlanetId;
-          writeSave();
+          window._pendingWarpLaunch = {
+            targetStage: selectedWarpPlanetId,
+            returnStage: Math.max(1, saveData.lastStage || 1)
+          };
           if (el('planetInfoModal')) el('planetInfoModal').classList.add('hidden');
           if (!saveData.pilotLocked) {
             openPilotRegModal();
             return;
           }
-          launchMissionNow();
+          startNewGame();
         });
       }
 
