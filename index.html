@@ -661,7 +661,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.23';
+      const GAME_VERSION = 'V1.1210.24';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1699,6 +1699,113 @@
         return all.slice(0, 1000);
       }
 
+      const RANK_TRACK_KEY = 'neon_survivor_rank_track_v1';
+      let rankTrackState = null;
+
+      function loadRankTrack() {
+        if (rankTrackState) return rankTrackState;
+        try {
+          const raw = localStorage.getItem(RANK_TRACK_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              rankTrackState = {
+                mode: parsed.mode || '',
+                snapshot: parsed.snapshot && typeof parsed.snapshot === 'object' ? parsed.snapshot : {},
+                deltas: parsed.deltas && typeof parsed.deltas === 'object' ? parsed.deltas : {}
+              };
+              return rankTrackState;
+            }
+          }
+        } catch (e) {}
+        rankTrackState = { mode: '', snapshot: {}, deltas: {} };
+        return rankTrackState;
+      }
+
+      function saveRankTrack() {
+        if (!rankTrackState) return;
+        try {
+          localStorage.setItem(RANK_TRACK_KEY, JSON.stringify(rankTrackState));
+        } catch (e) {}
+      }
+
+      function updateRankTrack(fullRank) {
+        if (!Array.isArray(fullRank) || fullRank.length === 0) return;
+        const isLiveMode = isSupabaseEnabled() && globalLiveRows.length > 0;
+        if (isSupabaseEnabled() && !isLiveMode) return;
+        const currentMode = isLiveMode ? 'live' : 'local';
+        const track = loadRankTrack();
+        const now = Date.now();
+        const TTL_MS = 24 * 60 * 60 * 1000;
+
+        if (track.mode !== currentMode || Object.keys(track.snapshot).length === 0) {
+          const initSnap = {};
+          fullRank.forEach((row, idx) => {
+            if (!row || !row.name) return;
+            initSnap[String(row.name).toUpperCase()] = idx + 1;
+          });
+          track.mode = currentMode;
+          track.snapshot = initSnap;
+          track.deltas = {};
+          saveRankTrack();
+          return;
+        }
+
+        let changed = false;
+        const nextSnap = {};
+        for (const k of Object.keys(track.deltas)) {
+          const entry = track.deltas[k];
+          if (!entry || (now - (entry.ts || 0)) > TTL_MS) {
+            delete track.deltas[k];
+            changed = true;
+          }
+        }
+
+        fullRank.forEach((row, idx) => {
+          if (!row || !row.name) return;
+          const key = String(row.name).toUpperCase();
+          const rankNum = idx + 1;
+          const prev = track.snapshot[key];
+          if (prev === undefined) {
+            track.deltas[key] = { val: 'NEW', ts: now };
+            changed = true;
+          } else if (prev !== rankNum) {
+            track.deltas[key] = { val: prev - rankNum, ts: now };
+            changed = true;
+          }
+          nextSnap[key] = rankNum;
+        });
+
+        if (changed || Object.keys(nextSnap).length !== Object.keys(track.snapshot).length) {
+          track.snapshot = nextSnap;
+          saveRankTrack();
+        }
+      }
+
+      function getRankDelta(pilotName) {
+        if (!pilotName) return 0;
+        const track = loadRankTrack();
+        const entry = track.deltas[String(pilotName).toUpperCase()];
+        if (!entry) return 0;
+        if ((Date.now() - (entry.ts || 0)) > 24 * 60 * 60 * 1000) return 0;
+        return entry.val;
+      }
+
+      function renderRankDeltaBadge(pilotName, compact = false) {
+        const delta = getRankDelta(pilotName);
+        const pad = compact ? 'px-1 py-0.5 text-[9px]' : 'px-1.5 py-0.5 text-[10px]';
+        if (delta === 'NEW') {
+          return `<span class="${pad} font-black rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shrink-0 leading-none">NEW</span>`;
+        }
+        if (typeof delta === 'number' && delta > 0) {
+          return `<span class="${pad} font-black rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 tabular-nums shrink-0 leading-none">▲${delta}</span>`;
+        }
+        if (typeof delta === 'number' && delta < 0) {
+          return `<span class="${pad} font-black rounded bg-rose-500/20 text-rose-300 border border-rose-400/40 tabular-nums shrink-0 leading-none">▼${Math.abs(delta)}</span>`;
+        }
+        return `<span class="${pad} font-black rounded bg-slate-800/80 text-slate-500 border border-slate-700/60 tabular-nums shrink-0 leading-none">-</span>`;
+      }
+
       const I18N = {
         en: {
           tabCore: '⚡ PLAY', tabHangar: '🛸 HANGAR', tabShop: '💎 SUPPLY SHOP',
@@ -2501,6 +2608,7 @@
           }
         }
         const fullRank = getCombinedRanking();
+        updateRankTrack(fullRank);
         const myIdx = fullRank.findIndex(r => r.isUser);
         const myCard = el('myRankCard');
         if (myCard) {
@@ -2521,8 +2629,9 @@
                 <span class="text-[10px] font-black px-2 py-0.5 rounded-full border ${tier.cls}">${tier.label}</span>
               </div>
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-baseline gap-2 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                   <span class="font-display text-lg font-black text-white tabular-nums">#${rankNum.toLocaleString()} <span class="text-[11px] font-bold text-slate-400">/ 1,000</span></span>
+                  ${renderRankDeltaBadge(myRow.name)}
                   <span class="text-[11px] font-extrabold text-emerald-300">(${isKoRank ? `상위 ${topPct}%` : `TOP ${topPct}%`})</span>
                 </div>
                 <div class="text-right shrink-0 tabular-nums">
@@ -2618,8 +2727,9 @@
           const prof = getPilotProfileStats(row);
           const medal = rankNum === 1 ? '🥇' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : `#${rankNum}`;
           body.innerHTML = `
-            <div class="flex items-center gap-2 pr-7">
+            <div class="flex items-center gap-2 pr-7 flex-wrap">
               <span class="font-black text-base ${rankNum <= 3 ? 'text-amber-300' : 'text-cyan-300'}">${medal}</span>
+              ${renderRankDeltaBadge(row.name)}
               <span class="font-display font-black text-base text-white break-all">${row.name}</span>
               ${row.isUser ? '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 shrink-0">YOU</span>' : ''}
             </div>
@@ -2714,8 +2824,9 @@
             }`;
             btn.innerHTML = `
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0">
                   <span class="font-black min-w-[2.1rem] text-center shrink-0 ${rankNum <= 3 ? 'text-amber-300' : row.isUser ? 'text-cyan-300' : 'text-slate-400'}">${medal}</span>
+                  ${renderRankDeltaBadge(row.name, true)}
                   <span class="font-extrabold text-white text-[13px] break-all">${row.name}${row.isUser ? ' <span class="text-cyan-300 text-[10px]">(YOU)</span>' : ''}</span>
                 </div>
                 <span class="font-black text-amber-300 text-sm shrink-0 tabular-nums">${row.score.toLocaleString()}</span>
@@ -7393,6 +7504,14 @@
         window.addEventListener(ev, () => { if (typeof Sound !== 'undefined') Sound.init(); }, { once: true, passive: true });
       });
       loadSave(); processReferralOnBoot(); PortalSDK.init(); resizeCanvas(); renderLobby(); setOverlayState('LOBBY'); syncGlobalLeaderboard(false);
+      setInterval(() => {
+        if (state === 'LOBBY' && isSupabaseEnabled() && globalRankStatus !== 'syncing') {
+          const rankTab = el('tab-rank');
+          if (rankTab && !rankTab.classList.contains('hidden')) {
+            syncGlobalLeaderboard(false);
+          }
+        }
+      }, 30000);
         if (el('gameVersionBadge')) el('gameVersionBadge').textContent = GAME_VERSION;
         if (justUpdatedVersion) {
           setTimeout(() => showToast(`${tDict().autoUpdatedMsg} (${justUpdatedVersion})`), 400);
