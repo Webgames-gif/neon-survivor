@@ -235,7 +235,7 @@
             <h1 class="font-display text-[13px] sm:text-2xl font-black tracking-wide leading-tight bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="shrink-0 font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 tabular-nums">V1.1210.09</span>
+            <span id="gameVersionBadge" class="shrink-0 font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 tabular-nums">V1.1210.10</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg flex items-center gap-1 shrink-0" title="프리미엄 젬">
@@ -715,7 +715,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.09';
+      const GAME_VERSION = 'V1.1210.10';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1307,11 +1307,11 @@
       ];
 
       const FORGE_RECIPES = [
-        { mk: 1, sec: 30, ores: { iron: 6, titanium: 2 } },
-        { mk: 2, sec: 120, ores: { iron: 12, titanium: 6, crystal: 2 } },
-        { mk: 3, sec: 480, ores: { titanium: 14, crystal: 7, quantum: 3 } },
-        { mk: 4, sec: 1500, ores: { crystal: 15, quantum: 8, darkmatter: 3 } },
-        { mk: 5, sec: 3600, ores: { quantum: 14, darkmatter: 7, astral: 3 } }
+        { mk: 1, sec: 30, ores: { iron: 15, titanium: 5 } },
+        { mk: 2, sec: 120, ores: { iron: 30, titanium: 15, crystal: 5 } },
+        { mk: 3, sec: 480, ores: { titanium: 35, crystal: 18, quantum: 8 } },
+        { mk: 4, sec: 1500, ores: { crystal: 36, quantum: 20, darkmatter: 8 } },
+        { mk: 5, sec: 3600, ores: { quantum: 35, darkmatter: 18, astral: 8 } }
       ];
 
       function getMaxUnlockedSector() {
@@ -6305,7 +6305,7 @@
         const probs = getSectorOreTable(m.sector);
         const now = Date.now();
         const elapsedSec = Math.min(8 * 3600, Math.max(0, Math.floor((now - (m.lastCollect || now)) / 1000)));
-        const cycles = Math.floor(elapsedSec / 30);
+        const cycles = Math.floor(elapsedSec / 180);
         const overlord = getSectorOverlord(m.sector);
         const isOverlord = !!overlord.isUser;
         const baseYield = 1 + Math.floor((m.drillLv - 1) / 5);
@@ -6313,7 +6313,7 @@
         const pendingGold = cycles * (m.sector + m.drillLv);
         const drillMaxLv = 20;
         const drillCost = Math.floor(400 * Math.pow(1.62, m.drillLv - 1));
-        const manualCdLeft = Math.max(0, Math.ceil(30 - (now - (m.lastManualDrill || 0)) / 1000));
+        const manualCdLeft = Math.max(0, Math.ceil(60 - (now - (m.lastManualDrill || 0)) / 1000));
 
         sectorCard.innerHTML = `
           <div class="flex items-center justify-between gap-2 mb-2">
@@ -6472,7 +6472,7 @@
         if (el('btnManualDrill')) el('btnManualDrill').addEventListener('click', () => {
           Sound.init();
           const nowTs = Date.now();
-          if (nowTs - (m.lastManualDrill || 0) < 30000) return;
+          if (nowTs - (m.lastManualDrill || 0) < 60000) return;
           m.lastManualDrill = nowTs;
           const cnt = 2 + Math.floor(m.drillLv / 4);
           const goldBonus = m.sector * 3 + m.drillLv * 2;
