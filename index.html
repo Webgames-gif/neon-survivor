@@ -235,7 +235,7 @@
             <h1 class="font-display text-[13px] sm:text-2xl font-black tracking-wide leading-tight bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="shrink-0 font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 tabular-nums">V1.1210.18</span>
+            <span id="gameVersionBadge" class="shrink-0 font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 tabular-nums">V1.1210.23</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg flex items-center gap-1 shrink-0" title="프리미엄 젬">
@@ -661,7 +661,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.18';
+      const GAME_VERSION = 'V1.1210.23';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1009,8 +1009,13 @@
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (AudioCtx) this.ctx = new AudioCtx();
           }
+          if (this.bgmStarted || this.bgmStarting) {
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            return;
+          }
           if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume().then(() => this.startBgm()).catch(() => {});
+            this.bgmStarting = true;
+            this.ctx.resume().then(() => { this.bgmStarting = false; this.startBgm(); }).catch(() => { this.bgmStarting = false; });
           } else {
             this.startBgm();
           }
@@ -1068,65 +1073,129 @@
           } catch (e) {}
         },
         bgmStarted: false,
+        bgmStarting: false,
         bgmMaster: null,
+        bgmBus: null,
+        bgmTheme: 'lobby',
+        bgmPadTimer: null,
+        bgmArpTimer: null,
+        bgmStep: 0,
+        bgmArpIdx: 0,
+        BGM_THEMES: {
+          lobby: {
+            padMs: 3600, arpMs: 360, arpWave: 'sine', padCutoff: 2400,
+            chords: [[130.81, 261.63, 329.63, 392.0], [146.83, 293.66, 369.99, 440.0], [164.81, 329.63, 392.0, 493.88], [146.83, 293.66, 349.23, 440.0]],
+            arp: [523.25, 659.25, 783.99, 987.77, 783.99, 659.25, 587.33, 783.99]
+          },
+          mining: {
+            padMs: 3000, arpMs: 280, arpWave: 'triangle', padCutoff: 2600,
+            chords: [[146.83, 293.66, 369.99, 440.0], [164.81, 329.63, 415.3, 493.88], [196.0, 392.0, 493.88, 587.33], [164.81, 329.63, 415.3, 493.88]],
+            arp: [587.33, 739.99, 880.0, 739.99, 659.25, 783.99, 987.77, 880.0]
+          },
+          combat_0: {
+            padMs: 2400, arpMs: 205, arpWave: 'triangle', padCutoff: 2800,
+            chords: [[130.81, 261.63, 329.63, 392.0], [196.0, 293.66, 392.0, 493.88], [220.0, 261.63, 329.63, 440.0], [174.61, 261.63, 349.23, 440.0]],
+            arp: [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 587.33, 659.25]
+          },
+          combat_1: {
+            padMs: 2200, arpMs: 185, arpWave: 'triangle', padCutoff: 3000,
+            chords: [[146.83, 293.66, 369.99, 440.0], [220.0, 277.18, 329.63, 440.0], [246.94, 293.66, 369.99, 493.88], [196.0, 293.66, 392.0, 493.88]],
+            arp: [587.33, 739.99, 880.0, 1174.66, 880.0, 739.99, 659.25, 783.99]
+          },
+          combat_2: {
+            padMs: 2000, arpMs: 170, arpWave: 'sine', padCutoff: 3200,
+            chords: [[164.81, 329.63, 415.3, 493.88], [246.94, 329.63, 415.3, 493.88], [220.0, 277.18, 329.63, 440.0], [196.0, 293.66, 392.0, 493.88]],
+            arp: [659.25, 830.61, 987.77, 1318.51, 987.77, 830.61, 739.99, 880.0]
+          },
+          combat_3: {
+            padMs: 1850, arpMs: 155, arpWave: 'triangle', padCutoff: 3400,
+            chords: [[174.61, 261.63, 349.23, 440.0], [196.0, 293.66, 392.0, 493.88], [220.0, 329.63, 440.0, 523.25], [261.63, 329.63, 392.0, 523.25]],
+            arp: [698.46, 880.0, 1046.5, 1396.91, 1046.5, 880.0, 783.99, 1046.5]
+          },
+          boss: {
+            padMs: 1600, arpMs: 140, arpWave: 'sawtooth', padCutoff: 2600,
+            chords: [[55, 110, 130.81, 164.81], [51.91, 103.83, 130.81, 155.56], [58.27, 116.54, 146.83, 174.61], [55, 110, 138.59, 164.81]],
+            arp: [220, 261.63, 329.63, 440, 220, 311.13, 415.3, 523.25]
+          }
+        },
+        setTheme(themeName) {
+          const next = this.BGM_THEMES[themeName] ? themeName : 'lobby';
+          if (this.bgmTheme === next) return;
+          this.bgmTheme = next;
+          if (this.bgmStarted) this.restartBgmLoops();
+        },
+        restartBgmLoops() {
+          clearInterval(this.bgmPadTimer);
+          clearInterval(this.bgmArpTimer);
+          if (!this.ctx || !this.bgmMaster) return;
+          if (this.bgmBus) {
+            const oldBus = this.bgmBus;
+            try {
+              oldBus.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04);
+              setTimeout(() => { try { oldBus.disconnect(); } catch (e) {} }, 200);
+            } catch (e) {}
+          }
+          const bus = this.ctx.createGain();
+          bus.gain.value = 1.0;
+          bus.connect(this.bgmMaster);
+          this.bgmBus = bus;
+
+          const th = this.BGM_THEMES[this.bgmTheme] || this.BGM_THEMES.lobby;
+          const playPad = () => {
+            if (!this.ctx || this.bgmBus !== bus) return;
+            const curTh = this.BGM_THEMES[this.bgmTheme] || this.BGM_THEMES.lobby;
+            const now = this.ctx.currentTime;
+            const freqs = curTh.chords[this.bgmStep % curTh.chords.length];
+            this.bgmStep++;
+            const durSec = curTh.padMs / 1000;
+            freqs.forEach((f, idx) => {
+              const osc = this.ctx.createOscillator();
+              const filter = this.ctx.createBiquadFilter();
+              const g = this.ctx.createGain();
+              osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+              osc.frequency.setValueAtTime(f, now);
+              filter.type = 'lowpass';
+              filter.frequency.setValueAtTime(curTh.padCutoff, now);
+              g.gain.setValueAtTime(0.001, now);
+              g.gain.linearRampToValueAtTime(idx === 0 ? 0.24 : 0.15, now + Math.min(0.6, durSec * 0.2));
+              g.gain.linearRampToValueAtTime(0.001, now + durSec + 0.1);
+              osc.connect(filter); filter.connect(g); g.connect(bus);
+              osc.start(now); osc.stop(now + durSec + 0.15);
+            });
+          };
+          const playArp = () => {
+            if (!this.ctx || this.bgmBus !== bus || this.muted) return;
+            const curTh = this.BGM_THEMES[this.bgmTheme] || this.BGM_THEMES.lobby;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = curTh.arpWave || 'sine';
+            osc.frequency.setValueAtTime(curTh.arp[this.bgmArpIdx % curTh.arp.length], now);
+            this.bgmArpIdx++;
+            const noteDur = Math.max(0.12, (curTh.arpMs / 1000) * 0.82);
+            g.gain.setValueAtTime(curTh.arpWave === 'sawtooth' ? 0.11 : 0.17, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + noteDur);
+            osc.connect(g); g.connect(bus);
+            osc.start(now); osc.stop(now + noteDur + 0.02);
+          };
+          playPad();
+          this.bgmPadTimer = setInterval(playPad, th.padMs);
+          this.bgmArpTimer = setInterval(playArp, th.arpMs);
+        },
         startBgm() {
           if (this.bgmStarted || !this.ctx || this.ctx.state === 'suspended') return;
           this.bgmStarted = true;
           try {
             const master = this.ctx.createGain();
-            master.gain.value = this.muted ? 0 : 0.18;
+            master.gain.value = this.muted ? 0 : 0.28;
             master.connect(this.ctx.destination);
             this.bgmMaster = master;
-
-            const chords = [
-              [110, 164.81, 220, 261.63],
-              [87.31, 130.81, 174.61, 220],
-              [73.42, 110, 146.83, 196],
-              [82.41, 123.47, 164.81, 246.94]
-            ];
-            const arp = [220, 261.63, 329.63, 440, 329.63, 261.63, 196, 246.94];
-            let step = 0, arpIdx = 0;
-            const playPad = () => {
-              if (!this.ctx || !this.bgmMaster) return;
-              const now = this.ctx.currentTime;
-              const freqs = chords[step % chords.length];
-              step++;
-              freqs.forEach((f, idx) => {
-                const osc = this.ctx.createOscillator();
-                const filter = this.ctx.createBiquadFilter();
-                const g = this.ctx.createGain();
-                osc.type = idx === 0 ? 'sawtooth' : 'triangle';
-                osc.frequency.setValueAtTime(f, now);
-                filter.type = 'lowpass';
-                filter.frequency.setValueAtTime(1350, now);
-                g.gain.setValueAtTime(0.001, now);
-                g.gain.linearRampToValueAtTime(idx === 0 ? 0.35 : 0.22, now + 0.8);
-                g.gain.linearRampToValueAtTime(0.001, now + 3.9);
-                osc.connect(filter); filter.connect(g); g.connect(this.bgmMaster);
-                osc.start(now); osc.stop(now + 4.0);
-              });
-            };
-            const playArp = () => {
-              if (!this.ctx || !this.bgmMaster || this.muted) return;
-              const now = this.ctx.currentTime;
-              const osc = this.ctx.createOscillator();
-              const g = this.ctx.createGain();
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(arp[arpIdx % arp.length], now);
-              arpIdx++;
-              g.gain.setValueAtTime(0.16, now);
-              g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-              osc.connect(g); g.connect(this.bgmMaster);
-              osc.start(now); osc.stop(now + 0.34);
-            };
-            playPad();
-            setInterval(playPad, 3800);
-            setInterval(playArp, 380);
+            this.restartBgmLoops();
           } catch (e) {}
         },
         syncMute() {
           if (this.bgmMaster && this.ctx) {
-            this.bgmMaster.gain.setTargetAtTime(this.muted ? 0 : 0.18, this.ctx.currentTime, 0.08);
+            this.bgmMaster.gain.setTargetAtTime(this.muted ? 0 : 0.28, this.ctx.currentTime, 0.08);
           }
         }
       };
@@ -2762,6 +2831,10 @@
         });
 
         const boss = run.enemies.find(e => e.isBoss);
+        if (typeof Sound !== 'undefined' && Sound.setTheme) {
+          if (boss) Sound.setTheme('boss');
+          else Sound.setTheme(`combat_${Math.floor(((run.stage || 1) - 1) / 5) % 4}`);
+        }
         if (boss) {
           el('bossBarWrap').classList.remove('hidden');
           el('bossName').textContent = `⚠️ ${boss.name}`;
@@ -2823,6 +2896,10 @@
           document.body.style.overflowY = 'hidden';
         }
         el('lobbyOverlay').classList.toggle('hidden', state !== 'LOBBY');
+        if (state === 'LOBBY' && typeof Sound !== 'undefined' && Sound.setTheme) {
+          const mt = el('tab-mining');
+          Sound.setTheme(mt && !mt.classList.contains('hidden') ? 'mining' : 'lobby');
+        }
         el('hud').classList.toggle('hidden', state === 'LOBBY');
         el('levelUpOverlay').classList.toggle('hidden', state !== 'LEVELUP');
         el('pauseOverlay').classList.toggle('hidden', state !== 'PAUSED');
@@ -2893,7 +2970,7 @@
               if (run.inPlanetShop) {
                 saveData.planetWeapons[u.id] = run.weapons[u.id];
                 writeSave();
-                run.inPlanetShop = false;
+                run.inPlanetShop = false; run.lastClearedStage = null;
               }
               if (run.weapons[u.id] >= u.max) {
                 run.rings.push({ x: run.player.x, y: run.player.y, r: 16, maxR: 220, life: 0.45, maxLife: 0.45, color: '#fbbf24' });
@@ -2922,14 +2999,15 @@
         });
       }
 
-      function registerCurrentRunScore(customName = null) {
+      function registerCurrentRunScore(customName = null, stageOverride = null) {
         if (!run) return { rank: 1000, score: 0 };
         const name = (customName && !saveData.pilotLocked)
           ? String(customName).trim().slice(0, 16).toUpperCase()
           : (saveData.pilotName || generateUniqueDefaultPilotId());
         if (!saveData.pilotName) saveData.pilotName = name;
-        const score = Math.round(run.kills * 10 + run.time * 5 + run.stage * 450);
-        const curStgNum = Math.max(1, Math.min(100, run.stage || 1));
+        const activeStg = stageOverride || run.stage || 1;
+        const score = Math.round(run.kills * 10 + run.time * 5 + activeStg * 450);
+        const curStgNum = Math.max(1, Math.min(100, activeStg));
         if (!saveData.planetBestScores) saveData.planetBestScores = {};
         if (score > (saveData.planetBestScores[String(curStgNum)] || 0)) {
           saveData.planetBestScores[String(curStgNum)] = score;
@@ -2950,12 +3028,12 @@
         }
         const cumPlayTime = Math.floor(Math.max(saveData.totalPlayTime || 0, run.time));
         if (!run.entryRef) {
-          run.entryRef = { name, score, stage: run.stage, kills: run.kills, time: cumPlayTime, isUser: true, ts: Date.now() };
+          run.entryRef = { name, score, stage: curStgNum, kills: run.kills, time: cumPlayTime, isUser: true, ts: Date.now() };
           saveData.userScores.push(run.entryRef);
         } else {
           run.entryRef.name = name;
           run.entryRef.score = score;
-          run.entryRef.stage = run.stage;
+          run.entryRef.stage = curStgNum;
           run.entryRef.kills = run.kills;
           run.entryRef.time = cumPlayTime;
         }
@@ -2971,7 +3049,7 @@
 
       function saveCurrentRun() {
         if (!run) return;
-        registerCurrentRunScore();
+        registerCurrentRunScore(null, run.lastClearedStage || null);
         const p = run.player;
         if (run.gold > 0) {
           saveData.gold += run.gold;
@@ -4446,6 +4524,7 @@
               renderLobby();
               return;
             }
+            run.lastClearedStage = cleared;
             run.stage++; saveData.lastStage = run.stage; writeSave();
             run.gold += bonusGold;
             p.hp = Math.min(p.maxHp, p.hp + 35);
@@ -6673,6 +6752,7 @@
             }`;
           });
           document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${target}`));
+          if (typeof Sound !== 'undefined' && Sound.setTheme) Sound.setTheme(target === 'mining' ? 'mining' : 'lobby');
         });
       });
 
@@ -7309,6 +7389,9 @@
         });
       }
 
+      ['pointerdown', 'touchstart', 'keydown'].forEach(ev => {
+        window.addEventListener(ev, () => { if (typeof Sound !== 'undefined') Sound.init(); }, { once: true, passive: true });
+      });
       loadSave(); processReferralOnBoot(); PortalSDK.init(); resizeCanvas(); renderLobby(); setOverlayState('LOBBY'); syncGlobalLeaderboard(false);
         if (el('gameVersionBadge')) el('gameVersionBadge').textContent = GAME_VERSION;
         if (justUpdatedVersion) {
