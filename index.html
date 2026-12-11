@@ -235,7 +235,7 @@
             <h1 class="font-display text-[13px] sm:text-2xl font-black tracking-wide leading-tight bg-gradient-to-r from-cyan-200 via-sky-300 to-violet-400 bg-clip-text text-transparent drop-shadow-[0_2px_12px_rgba(34,211,238,0.35)]">
               NEON SURVIVOR: OVERDRIVE
             </h1>
-            <span id="gameVersionBadge" class="shrink-0 font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 tabular-nums">V1.1210.10</span>
+            <span id="gameVersionBadge" class="shrink-0 font-display text-[9px] sm:text-[11px] font-bold tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 tabular-nums">V1.1210.13</span>
           </div>
           <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
             <div class="bg-slate-900/95 border border-sky-400/30 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg flex items-center gap-1 shrink-0" title="프리미엄 젬">
@@ -386,12 +386,9 @@
       </div>
 
       <!-- Play CTA -->
-      <div class="shrink-0 mt-2 flex gap-2">
-        <button id="btnStartGame" class="flex-1 py-2.5 sm:py-3 rounded-2xl font-display font-black text-sm sm:text-base tracking-wider bg-gradient-to-r from-cyan-500 via-sky-500 to-violet-600 text-white shadow-lg pulse-glow neon-btn btn-shimmer">
-          🚀 LAUNCH MISSION
-        </button>
-        <button id="btnLobbyExit" class="px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl font-black text-xs sm:text-sm bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-400/45 neon-btn shrink-0">
-          💾 SAVE
+      <div class="shrink-0 mt-2">
+        <button id="btnStartGame" class="w-full py-2 sm:py-2.5 px-3 rounded-2xl font-display font-black text-sm sm:text-base tracking-wider bg-gradient-to-r from-cyan-500 via-sky-500 to-violet-600 text-white shadow-lg pulse-glow neon-btn btn-shimmer flex flex-col items-center justify-center leading-tight">
+          <span>🚀 LAUNCH MISSION</span>
         </button>
       </div>
       <p class="text-center text-[10px] sm:text-[11px] text-slate-400 mt-1.5 shrink-0 whitespace-nowrap truncate">
@@ -433,6 +430,35 @@
   </div>
 
   <!-- PAUSE MODAL -->
+  <!-- PLANET INFO & WARP MODAL -->
+  <div id="planetInfoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="card-premium w-full max-w-sm rounded-2xl p-4 border border-cyan-400/50 shadow-[0_0_32px_rgba(34,211,238,0.28)] space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="pModalImg" src="" alt="Planet" class="w-11 h-11 object-contain shrink-0" />
+          <div class="min-w-0">
+            <div id="pModalTitle" class="font-display text-sm font-black text-white truncate">LV.1 Planet</div>
+            <div id="pModalStatus" class="text-[10px] font-bold text-emerald-300">✅ Conquered</div>
+          </div>
+        </div>
+        <button id="btnPModalClose" type="button" class="text-slate-400 hover:text-white text-sm font-black px-1.5 py-0.5 rounded-lg bg-slate-900 border border-slate-700 shrink-0">✕</button>
+      </div>
+      <div class="bg-slate-950/80 rounded-xl p-2.5 border border-amber-400/35 space-y-1">
+        <div id="pModalOvTitle" class="text-[10px] font-black text-amber-300 uppercase">👑 PLANET OVERLORD</div>
+        <div class="flex items-center justify-between text-xs font-extrabold">
+          <span id="pModalOvName" class="text-white truncate">GUARD-001</span>
+          <span id="pModalOvScore" class="text-amber-300 tabular-nums">605 pts</span>
+        </div>
+      </div>
+      <div class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800 flex items-center justify-between text-xs">
+        <span id="pModalMyLbl" class="text-slate-400 font-bold">🚩 내 전투 기록</span>
+        <span id="pModalMyScore" class="font-black text-cyan-300 tabular-nums">-</span>
+      </div>
+      <div id="pModalPerk" class="text-[10px] text-emerald-300 font-bold text-center"></div>
+      <button id="btnPModalWarp" type="button" class="w-full py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-cyan-400 via-sky-400 to-purple-500 text-slate-950 neon-btn">🚀 WARP &amp; LAUNCH</button>
+    </div>
+  </div>
+
   <!-- FIRST LAUNCH PILOT REGISTRATION MODAL -->
   <div id="pilotRegModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
     <div class="card-premium w-full max-w-sm rounded-2xl p-4 border border-cyan-400/50 shadow-[0_0_32px_rgba(34,211,238,0.28)] space-y-3">
@@ -444,6 +470,10 @@
       <div class="flex items-center gap-1.5">
         <input id="regPilotInput" type="text" maxlength="16" placeholder="PILOT-XXXXXX" class="flex-1 bg-slate-950 border border-cyan-500/50 rounded-xl px-3 py-2 text-xs font-extrabold text-white uppercase tracking-wider focus:outline-none focus:border-cyan-300" />
         <button id="btnRegRandom" type="button" title="Random ID" class="px-2.5 py-2 rounded-xl text-xs font-black bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-600 neon-btn">🎲</button>
+      </div>
+      <div>
+        <div id="regFlagLbl" class="text-[10px] font-bold text-slate-300 mb-1">🚩 FLAG / EMBLEM</div>
+        <div id="regFlagGrid" class="grid grid-cols-8 gap-1"></div>
       </div>
       <div id="regModalErr" class="hidden text-[11px] font-bold text-rose-400"></div>
       <button id="btnRegConfirm" type="button" class="w-full py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-cyan-400 via-sky-400 to-purple-500 text-slate-950 neon-btn shadow-[0_0_20px_rgba(34,211,238,0.35)]">🚀 REGISTER &amp; LAUNCH</button>
@@ -715,7 +745,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.10';
+      const GAME_VERSION = 'V1.1210.13';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -737,6 +767,7 @@
         userUid: '',
         pilotName: '',
         pilotLocked: false,
+        pilotFlag: '',
         rpgLv: 1,
         rpgExp: 0,
         lastStage: 1,
@@ -770,6 +801,9 @@
           activeJob: null
         },
         sectorOverlords: {},
+        planetOverlords: {},
+        planetBestScores: {},
+        claimedOverlordPlanets: [],
         referredBy: '',
         lastShareReward: 0,
         adStats: { network: 'adsense', pubId: 'ca-pub-9508943088537210', rewardedCount: 0, interstitialCount: 0, runsSinceAd: 0 }
@@ -807,7 +841,10 @@
                 levels: { ...saveData.forge.levels, ...((parsed.forge && parsed.forge.levels) || {}) },
                 activeJob: (parsed.forge && parsed.forge.activeJob) ? parsed.forge.activeJob : null
               },
-              sectorOverlords: { ...(parsed.sectorOverlords || {}) }
+              sectorOverlords: { ...(parsed.sectorOverlords || {}) },
+              planetOverlords: { ...(parsed.planetOverlords || {}) },
+              planetBestScores: { ...(parsed.planetBestScores || {}) },
+              claimedOverlordPlanets: Array.isArray(parsed.claimedOverlordPlanets) ? parsed.claimedOverlordPlanets : []
             };
           }
         } catch (e) {}
@@ -1405,7 +1442,7 @@
           player: {
             x: 0, y: 0, r: 15, hp: maxHp, maxHp, regen: 0.45,
             speed: Math.round(220 * (1 + forgeSpdBonus)), magnet: magnetBase, might: mightMult, greed: greedMult,
-            crit: critChance, haste: baseHaste, xpMult: vipMult,
+            crit: critChance, haste: baseHaste, xpMult: vipMult * (getPlanetOverlord(Math.max(1, saveData.lastStage || 1)).isUser ? 1.10 : 1.0),
             level: Math.max(1, saveData.lastLevel || 1), xp: 0, xpNext: (() => { let xn = 12; const lv = Math.max(1, saveData.lastLevel || 1); for (let i = 1; i < lv; i++) xn = Math.floor(xn * 1.28 + 6); return xn; })(), invuln: 0,
             dashCd: 0, dashMaxCd: 2.2, dashTime: 0, dashDx: 1, dashDy: 0
           },
@@ -1577,6 +1614,52 @@
           });
         }
         return top;
+      }
+
+      const FLAG_CHOICES = ['🇰🇷','🇺🇸','🇯🇵','🇨🇳','🇬🇧','🇩🇪','🇫🇷','🇪🇸','🇧🇷','🇨🇦','🇦🇺','🇮🇳','🇹🇼','🇸🇬','🇻🇳','🇹🇭','🚩','☠️','🔥','⚡','🌌','🐉','🦅','🛸'];
+
+      function getDefaultFlagByLang() {
+        const l = saveData.lang || 'en';
+        if (l === 'ko') return '🇰🇷';
+        if (l === 'ja') return '🇯🇵';
+        if (l === 'zh') return '🇨🇳';
+        if (l === 'es') return '🇪🇸';
+        if (l === 'fr') return '🇫🇷';
+        return '🇺🇸';
+      }
+
+      function getMyFlag() {
+        return saveData.pilotFlag || getDefaultFlagByLang();
+      }
+
+      function getPlanetOverlord(stage) {
+        const stg = Math.max(1, Math.min(100, stage || 1));
+        const baseScore = stg * 600 + stg * stg * 5;
+        const npcFlag = FLAG_CHOICES[stg % FLAG_CHOICES.length];
+        let top = { name: `GUARD-${String(stg).padStart(3, '0')}`, score: baseScore, flag: npcFlag, isUser: false };
+        const localRec = saveData.planetOverlords && saveData.planetOverlords[String(stg)];
+        if (localRec && localRec.score > top.score) {
+          top = { ...localRec, flag: getMyFlag(), isUser: true };
+        }
+        if (Array.isArray(globalLiveRows)) {
+          const myName = (saveData.pilotName || '').toUpperCase();
+          globalLiveRows.forEach(r => {
+            if (!r || typeof r.score !== 'number') return;
+            if ((r.stage || 1) === stg && r.score > top.score) {
+              const isMe = !!(myName && r.name.toUpperCase() === myName);
+              top = { name: r.name, score: r.score, flag: isMe ? getMyFlag() : (r.flag || '🌐'), isUser: isMe };
+            }
+          });
+        }
+        return top;
+      }
+
+      function getOverlordPlanetCount() {
+        let cnt = 0;
+        for (let stg = 1; stg <= 100; stg++) {
+          if (getPlanetOverlord(stg).isUser) cnt++;
+        }
+        return cnt;
       }
 
       function getNextRivalTarget(curScore) {
@@ -1868,9 +1951,15 @@
         if (tabs[2]) tabs[2].textContent = d.tabHangar;
         if (tabs[3]) tabs[3].textContent = saveData.lang === 'ko' ? '🏆 랭킹' : saveData.lang === 'ja' ? '🏆 ランキング' : saveData.lang === 'zh' ? '🏆 排行榜' : '🏆 RANK';
         const stgChk = saveData.savedRun ? saveData.savedRun.stage : (saveData.lastStage || 1);
-        el('btnStartGame').textContent = saveData.savedRun
+        const mainLaunchTxt = saveData.savedRun
           ? `${d.launch} · STG ${stgChk} (LV.${saveData.savedRun.level})`
           : (stgChk > 1 ? `${d.launch} (STG ${stgChk})` : d.launch);
+        const pOv = getPlanetOverlord(stgChk);
+        const isKoBtn = saveData.lang === 'ko';
+        const subOvTxt = pOv.isUser
+          ? (isKoBtn ? `👑 ${pOv.flag} STG ${stgChk} 내 지배 행성 · ${pOv.score.toLocaleString()}점` : `👑 ${pOv.flag} STG ${stgChk} MY PLANET · ${pOv.score.toLocaleString()} pts`)
+          : (isKoBtn ? `👑 STG ${stgChk} 지배자: ${pOv.flag} ${pOv.name} · ${pOv.score.toLocaleString()}점` : `👑 STG ${stgChk} Overlord: ${pOv.flag} ${pOv.name} · ${pOv.score.toLocaleString()}`);
+        el('btnStartGame').innerHTML = `<span>${mainLaunchTxt}</span><span class="text-[10px] sm:text-[11px] font-bold text-cyan-100/90 mt-0.5 truncate max-w-full">${subOvTxt}</span>`;
         if (el('btnLobbyExit')) el('btnLobbyExit').textContent = d.lobbyExitBtn;
         if (el('dailyBtnLabel')) el('dailyBtnLabel').textContent = d.daily || '🎁 DAILY SUPPLY';
         if (el('exitTitle')) el('exitTitle').textContent = d.exitTitle;
@@ -2361,22 +2450,36 @@
           if (el('conquestStats')) {
             el('conquestStats').textContent = isKoLang ? `${conqSet.size}/100 (+${conqSet.size * 2}% 공격력)` : `${conqSet.size}/100 (+${conqSet.size * 2}% Might)`;
           }
+          const maxConqStg = conqSet.size ? Math.max(...conqSet) : 0;
+          const maxUnlockedStg = Math.min(100, Math.max(1, saveData.lastStage || 1, maxConqStg + 1));
           PLANET_THEMES.forEach(pl => {
             const ok = conqSet.has(pl.id);
+            const unlocked = pl.id <= maxUnlockedStg;
+            const pOv = getPlanetOverlord(pl.id);
+            const myBest = (saveData.planetBestScores && saveData.planetBestScores[String(pl.id)]) || 0;
+            const hasFlag = ok || myBest > 0;
             const thumb = getPlanetThumb(pl);
             const cell = document.createElement('button');
             cell.type = 'button';
-            cell.title = ok ? `LV.${pl.id} ${pl.name} (Conquered)` : `LV.${pl.id} ${pl.name} (Undiscovered)`;
+            cell.title = `LV.${pl.id} ${pl.name}`;
             cell.className = `relative rounded-lg p-1 flex flex-col items-center justify-center border transition ${
-              ok ? 'bg-slate-900/90 border-cyan-400/50 shadow-md hover:border-cyan-300' : 'bg-slate-950/80 border-slate-800/80 opacity-45 hover:opacity-75'
+              pOv.isUser ? 'bg-amber-500/15 border-amber-400/70 shadow-md hover:border-amber-300'
+                : ok ? 'bg-slate-900/90 border-cyan-400/50 shadow-md hover:border-cyan-300'
+                : unlocked ? 'bg-slate-900/70 border-slate-600/60 hover:border-cyan-400/50'
+                : 'bg-slate-950/80 border-slate-800/80 opacity-45 hover:opacity-75'
             }`;
+            const badgeHtml = pOv.isUser
+              ? `<span class="absolute top-0.5 left-0.5 text-[9px]">${pOv.flag || getMyFlag()}</span><span class="absolute top-0.5 right-0.5 text-[9px]">👑</span>`
+              : hasFlag
+                ? `<span class="absolute top-0.5 right-0.5 text-[9px]">🚩</span>`
+                : (unlocked ? '' : '<span class="absolute top-0.5 right-0.5 text-[8px] opacity-80">🔒</span>');
             cell.innerHTML = `
-              <img src="${thumb}" alt="${pl.name}" class="w-9 h-9 object-contain ${ok ? '' : 'grayscale brightness-50'}" />
-              <span class="text-[8px] font-black leading-none mt-0.5 ${ok ? 'text-cyan-200' : 'text-slate-500'}">LV.${pl.id}</span>
-              ${ok ? '' : '<span class="absolute top-0.5 right-0.5 text-[8px] opacity-80">🔒</span>'}
+              <img src="${thumb}" alt="${pl.name}" class="w-9 h-9 object-contain ${unlocked ? '' : 'grayscale brightness-50'}" />
+              <span class="text-[8px] font-black leading-none mt-0.5 ${pOv.isUser ? 'text-amber-300' : ok ? 'text-cyan-200' : 'text-slate-400'}">LV.${pl.id}</span>
+              ${badgeHtml}
             `;
             cell.addEventListener('click', () => {
-              showToast(`🪐 LV.${pl.id} ${pl.name} · ${ok ? (isKoLang ? '✅ 정복 완료 (+2% 공격력)' : '✅ Conquered (+2% Might)') : (isKoLang ? '🔒 미정복 행성' : '🔒 Undiscovered')}`);
+              openPlanetInfoModal(pl, ok, unlocked, pOv, myBest, thumb);
             });
             cGrid.appendChild(cell);
           });
@@ -2412,7 +2515,12 @@
             const topPct = Math.max(0.1, +((rankNum / 1000) * 100).toFixed(1));
             myCard.innerHTML = `
               <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="text-[10px] font-black uppercase tracking-wider text-cyan-300">${isKoRank ? '📌 내 최고 순위' : '📌 MY BEST RANK'}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-black uppercase tracking-wider text-cyan-300">${isKoRank ? '📌 내 최고 순위' : '📌 MY BEST RANK'}</span>
+                  <select id="rankFlagSelect" class="bg-slate-900 border border-cyan-500/40 rounded px-1 py-0.5 text-[10px] font-bold text-white cursor-pointer">
+                    ${FLAG_CHOICES.map(fl => `<option value="${fl}" ${fl === getMyFlag() ? 'selected' : ''}>${fl}</option>`).join('')}
+                  </select>
+                </div>
                 <span class="text-[10px] font-black px-2 py-0.5 rounded-full border ${tier.cls}">${tier.label}</span>
               </div>
               <div class="flex items-center justify-between gap-2">
@@ -2434,6 +2542,13 @@
               </div>
             `;
           }
+        }
+        if (el('rankFlagSelect')) {
+          el('rankFlagSelect').addEventListener('change', (e) => {
+            saveData.pilotFlag = e.target.value;
+            writeSave();
+            renderLobby();
+          });
         }
         if (myCard && globalLastError) {
           const errDiv = document.createElement('div');
@@ -2886,14 +3001,23 @@
           : (saveData.pilotName || generateUniqueDefaultPilotId());
         if (!saveData.pilotName) saveData.pilotName = name;
         const score = Math.round(run.kills * 10 + run.time * 5 + run.stage * 450);
-        const curSec = Math.max(1, Math.min(20, Math.ceil((run.stage || 1) / 5)));
-        const ov = getSectorOverlord(curSec);
-        if (score > ov.score) {
-          if (!saveData.sectorOverlords) saveData.sectorOverlords = {};
-          const prevMine = ov.isUser;
-          saveData.sectorOverlords[String(curSec)] = { name, score, ts: Date.now() };
-          if (!prevMine) {
-            showToast(saveData.lang === 'ko' ? `👑 섹터 ${curSec} 패권 탈환! (채굴량 +10%)` : `👑 Sector ${curSec} Overlord Claimed! (+10% Ore)`);
+        const curStgNum = Math.max(1, Math.min(100, run.stage || 1));
+        if (!saveData.planetBestScores) saveData.planetBestScores = {};
+        if (score > (saveData.planetBestScores[String(curStgNum)] || 0)) {
+          saveData.planetBestScores[String(curStgNum)] = score;
+        }
+        const pOvNow = getPlanetOverlord(curStgNum);
+        if (score > pOvNow.score) {
+          if (!saveData.planetOverlords) saveData.planetOverlords = {};
+          if (!Array.isArray(saveData.claimedOverlordPlanets)) saveData.claimedOverlordPlanets = [];
+          const prevMineP = pOvNow.isUser;
+          saveData.planetOverlords[String(curStgNum)] = { name, score, ts: Date.now() };
+          if (!saveData.claimedOverlordPlanets.includes(curStgNum)) {
+            saveData.claimedOverlordPlanets.push(curStgNum);
+            saveData.gems = (saveData.gems || 0) + 5;
+            showToast(saveData.lang === 'ko' ? `👑 STG ${curStgNum} 최초 지배자 등극! (+5 💎)` : `👑 STG ${curStgNum} Overlord Claimed! (+5 💎)`);
+          } else if (!prevMineP) {
+            showToast(saveData.lang === 'ko' ? `👑 STG ${curStgNum} 행성 지배자 탈환!` : `👑 STG ${curStgNum} Planet Overlord Reclaimed!`);
           }
         }
         const cumPlayTime = Math.floor(Math.max(saveData.totalPlayTime || 0, run.time));
@@ -5560,11 +5684,39 @@
           ctx.translate(pl.x, pl.y);
           drawPlanetVisual(ctx, pl, pl.r, rot, true, tNow);
 
+          // Planted Overlord Flag & Profile above Planet
+          const pOvDraw = getPlanetOverlord(pl.id);
+          ctx.strokeStyle = pOvDraw.isUser ? '#fbbf24' : '#e2e8f0';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, -pl.r + 2);
+          ctx.lineTo(0, -pl.r - 18);
+          ctx.stroke();
+          ctx.font = '700 14px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(pOvDraw.flag || '🚩', 2, -pl.r - 10);
+
+          // Overlord badge pill
+          ctx.font = '800 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          const ovBadgeTxt = `${pOvDraw.isUser ? '👑 ' : ''}${pOvDraw.flag || '🚩'} ${pOvDraw.name} · ${pOvDraw.score.toLocaleString()}`;
+          const tw = Math.min(220, ctx.measureText(ovBadgeTxt).width + 14);
+          ctx.fillStyle = pOvDraw.isUser ? 'rgba(245, 158, 11, 0.25)' : 'rgba(15, 23, 42, 0.8)';
+          ctx.strokeStyle = pOvDraw.isUser ? '#fbbf24' : 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(-tw / 2, -pl.r - 54, tw, 17, 6);
+          else ctx.rect(-tw / 2, -pl.r - 54, tw, 17);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = pOvDraw.isUser ? '#fde68a' : '#e0f2fe';
+          ctx.fillText(ovBadgeTxt, 0, -pl.r - 42);
+
           // Planet name label
           ctx.font = '800 12px Inter, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = pl.rim;
-          ctx.fillText(`🪐 LV.${pl.id} ${pl.name}`, 0, -pl.r - 22);
+          ctx.fillText(`🪐 LV.${pl.id} ${pl.name}`, 0, -pl.r - 24);
           ctx.restore();
         }
 
@@ -6306,10 +6458,10 @@
         const now = Date.now();
         const elapsedSec = Math.min(8 * 3600, Math.max(0, Math.floor((now - (m.lastCollect || now)) / 1000)));
         const cycles = Math.floor(elapsedSec / 180);
-        const overlord = getSectorOverlord(m.sector);
-        const isOverlord = !!overlord.isUser;
+        const ovCount = getOverlordPlanetCount();
+        const ovOreBonusPct = Math.min(30, ovCount);
         const baseYield = 1 + Math.floor((m.drillLv - 1) / 5);
-        const pendingOres = isOverlord ? Math.ceil(cycles * baseYield * 1.1) : cycles * baseYield;
+        const pendingOres = Math.ceil(cycles * baseYield * (1 + ovOreBonusPct / 100));
         const pendingGold = cycles * (m.sector + m.drillLv);
         const drillMaxLv = 20;
         const drillCost = Math.floor(400 * Math.pow(1.62, m.drillLv - 1));
@@ -6320,8 +6472,8 @@
             <div>
               <div class="text-xs font-extrabold text-cyan-300">${isKo ? `⛏️ 섹터 ${m.sector} 채굴기` : `⛏️ SECTOR ${m.sector} PLANET MINER`}</div>
               <div class="text-[10px] text-slate-400">${isKo ? `행성 STG ${stgStart}~${stgEnd} (해금 ${maxSec}/20 섹터)` : `Planets STG ${stgStart}-${stgEnd} (Unlocked ${maxSec}/20)`}</div>
-              <div class="text-[9px] font-extrabold mt-0.5 ${isOverlord ? 'text-amber-300' : 'text-slate-400'}">
-                ${isOverlord ? (isKo ? `👑 내 지배 섹터 (+10% 광석) · ${overlord.score.toLocaleString()}점` : `👑 MY TERRITORY (+10% ORE) · ${overlord.score.toLocaleString()}`) : (isKo ? `👑 지배자: ${overlord.name} (${overlord.score.toLocaleString()}점)` : `👑 Overlord: ${overlord.name} (${overlord.score.toLocaleString()})`)}
+              <div class="text-[9px] font-extrabold mt-0.5 ${ovOreBonusPct > 0 ? 'text-amber-300' : 'text-slate-400'}">
+                ${isKo ? `👑 지배 행성 ${ovCount}개 · 채굴 보너스 +${ovOreBonusPct}% (최대 30%)` : `👑 ${ovCount} Overlord Planets · +${ovOreBonusPct}% Ore (Max 30%)`}
               </div>
             </div>
             <div class="flex items-center gap-1">
@@ -6581,6 +6733,69 @@
         else startNewGame();
       }
 
+      let selectedWarpPlanetId = 1;
+      function openPlanetInfoModal(pl, isConquered, isUnlocked, pOv, myBest, thumb) {
+        const isKo = saveData.lang === 'ko';
+        selectedWarpPlanetId = pl.id;
+        if (el('pModalImg')) el('pModalImg').src = thumb;
+        if (el('pModalTitle')) el('pModalTitle').textContent = `LV.${pl.id} · ${pl.name}`;
+        if (el('pModalStatus')) {
+          el('pModalStatus').textContent = isConquered
+            ? (isKo ? '✅ 정복 완료 (+2% 공격력)' : '✅ Conquered (+2% Might)')
+            : isUnlocked
+              ? (isKo ? '🚀 출격 가능 행성' : '🚀 Unlocked Planet')
+              : (isKo ? '🔒 미해금 행성' : '🔒 Locked Planet');
+          el('pModalStatus').className = `text-[10px] font-bold ${isConquered ? 'text-emerald-300' : isUnlocked ? 'text-cyan-300' : 'text-slate-400'}`;
+        }
+        if (el('pModalOvTitle')) el('pModalOvTitle').textContent = pOv.isUser
+          ? (isKo ? '👑 현재 행성 지배자 (내 지배 중!)' : '👑 PLANET OVERLORD (YOU!)')
+          : (isKo ? '👑 현재 행성 지배자' : '👑 PLANET OVERLORD');
+        if (el('pModalOvName')) el('pModalOvName').textContent = `${pOv.flag || '🚩'} ${pOv.name}`;
+        if (el('pModalOvScore')) el('pModalOvScore').textContent = isKo ? `${pOv.score.toLocaleString()}점` : `${pOv.score.toLocaleString()} pts`;
+        if (el('pModalMyLbl')) el('pModalMyLbl').textContent = isKo ? '🚩 내 전투 기록' : '🚩 My Best Record';
+        if (el('pModalMyScore')) el('pModalMyScore').textContent = myBest > 0 ? (isKo ? `${myBest.toLocaleString()}점` : `${myBest.toLocaleString()} pts`) : (isKo ? '기록 없음' : 'No Record');
+        if (el('pModalPerk')) {
+          el('pModalPerk').textContent = pOv.isUser
+            ? (isKo ? '✨ 지배 혜택 적용 중: 이 행성 출격 시 XP +10% & 채굴 +1%' : '✨ Overlord Perk Active: +10% XP here & +1% Mining')
+            : (isKo ? '💡 지배자 점수 돌파 시 최초 +5💎 & 채굴 +1% 혜택!' : '💡 Beat Overlord score for +5💎 first claim & +1% Mining!');
+        }
+        const warpBtn = el('btnPModalWarp');
+        if (warpBtn) {
+          warpBtn.disabled = !isUnlocked;
+          warpBtn.className = `w-full py-2.5 rounded-xl text-xs font-black ${
+            isUnlocked
+              ? 'bg-gradient-to-r from-cyan-400 via-sky-400 to-purple-500 text-slate-950 neon-btn'
+              : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+          }`;
+          warpBtn.textContent = isUnlocked
+            ? (isKo ? `🚀 STG ${pl.id} 행성으로 워프 출격` : `🚀 WARP TO STG ${pl.id}`)
+            : (isKo ? '🔒 이전 행성을 먼저 클리어하세요' : '🔒 Clear previous planets first');
+        }
+        if (el('planetInfoModal')) el('planetInfoModal').classList.remove('hidden');
+      }
+
+      if (el('btnPModalClose')) {
+        el('btnPModalClose').addEventListener('click', () => {
+          if (el('planetInfoModal')) el('planetInfoModal').classList.add('hidden');
+        });
+      }
+      if (el('btnPModalWarp')) {
+        el('btnPModalWarp').addEventListener('click', () => {
+          Sound.init();
+          if (saveData.lastStage !== selectedWarpPlanetId) {
+            saveData.savedRun = null;
+          }
+          saveData.lastStage = selectedWarpPlanetId;
+          writeSave();
+          if (el('planetInfoModal')) el('planetInfoModal').classList.add('hidden');
+          if (!saveData.pilotLocked) {
+            openPilotRegModal();
+            return;
+          }
+          launchMissionNow();
+        });
+      }
+
       function openPilotRegModal() {
         const isKo = saveData.lang === 'ko';
         if (el('regModalTitle')) el('regModalTitle').textContent = isKo ? '🎖️ 최초 파일럿 ID 등록' : '🎖️ PILOT REGISTRATION';
@@ -6589,6 +6804,23 @@
           : 'Register your unique Pilot ID before your first launch. Used for Ranking, Sector Overlord & Invite Links (no duplicates).';
         if (el('btnRegConfirm')) el('btnRegConfirm').textContent = isKo ? '🚀 등록 후 바로 출격' : '🚀 REGISTER & LAUNCH';
         if (el('regPilotInput')) el('regPilotInput').value = saveData.pilotName || generateUniqueDefaultPilotId();
+        if (el('regFlagLbl')) el('regFlagLbl').textContent = isKo ? '🚩 내 깃발 / 엠블럼 선택 (행성 지배 시 표시)' : '🚩 SELECT FLAG / EMBLEM';
+        if (el('regFlagGrid')) {
+          const curF = getMyFlag();
+          el('regFlagGrid').innerHTML = FLAG_CHOICES.map(fl => `
+            <button type="button" data-flag-pick="${fl}" class="py-1 rounded-lg text-sm border transition ${fl === curF ? 'bg-cyan-500/30 border-cyan-300 scale-105' : 'bg-slate-900/80 border-slate-700 hover:border-slate-500'}">${fl}</button>
+          `).join('');
+          el('regFlagGrid').querySelectorAll('[data-flag-pick]').forEach(b => {
+            b.addEventListener('click', () => {
+              saveData.pilotFlag = b.dataset.flagPick;
+              writeSave();
+              el('regFlagGrid').querySelectorAll('[data-flag-pick]').forEach(x => {
+                const on = x.dataset.flagPick === saveData.pilotFlag;
+                x.className = `py-1 rounded-lg text-sm border transition ${on ? 'bg-cyan-500/30 border-cyan-300 scale-105' : 'bg-slate-900/80 border-slate-700 hover:border-slate-500'}`;
+              });
+            });
+          });
+        }
         if (el('regModalErr')) { el('regModalErr').textContent = ''; el('regModalErr').classList.add('hidden'); }
         if (el('pilotRegModal')) el('pilotRegModal').classList.remove('hidden');
       }
