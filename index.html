@@ -662,7 +662,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.27';
+      const GAME_VERSION = 'V1.1210.28';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -7349,11 +7349,12 @@
           const net = saveData.adStats.network || 'adsense';
           const adBreakReady = typeof window.adBreak === 'function' && !String(window.adBreak).includes('adsbygoogle.push');
           const isTMA = !!(window.Telegram && window.Telegram.WebApp && (window.Telegram.WebApp.initData || (window.Telegram.WebApp.platform && window.Telegram.WebApp.platform !== 'unknown')));
-          // 0) Live Monetag Telegram Mini App SDK (Zone 12461359) — TMA only
-          if (isTMA && typeof window.show_12461359 === 'function') {
+          // 0) Live Monetag SDK (Zone 12461359) — TMA + Web fallback when AdSense isn't active
+          if (typeof window.show_12461359 === 'function' && (isTMA || !adBreakReady)) {
             const wasMuted = Sound.muted;
             Sound.muted = true;
             const reqVar = String(title || 'ad').replace(/[^a-zA-Z0-9_.-]/g, '_').slice(0, 32) || 'ad';
+            const adStartTs = Date.now();
             let done = false;
             const fallbackTimer = setTimeout(() => {
               if (done) return;
@@ -7367,9 +7368,12 @@
               done = true;
               clearTimeout(fallbackTimer);
               Sound.muted = wasMuted;
+              const adElapsed = Date.now() - adStartTs;
               if (result && result.reward_event_type === 'non_valued' && type === 'rewarded') {
-                showToast(saveData.lang === 'ko' ? '광고를 끝까지 시청해야 보상이 지급됩니다.' : 'Watch the full ad to claim your reward.');
-                return;
+                if (isTMA || adElapsed < 2000) {
+                  showToast(saveData.lang === 'ko' ? '광고를 끝까지 시청해야 보상이 지급됩니다.' : 'Watch the full ad to claim your reward.');
+                  return;
+                }
               }
               this.recordStat(type);
               onReward();
