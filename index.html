@@ -525,7 +525,7 @@
       </div>
 
       <div id="pbBaseSceneWrap" class="relative rounded-xl overflow-hidden border border-slate-700/75 mb-2.5 bg-slate-950/90 shadow-inner">
-        <canvas id="pbBaseCanvas" width="520" height="118" class="w-full h-[94px] sm:h-[110px] block"></canvas>
+        <canvas id="pbBaseCanvas" width="560" height="160" class="w-full h-[112px] sm:h-[132px] block"></canvas>
         <div class="absolute top-1.5 left-2 flex items-center gap-1 pointer-events-none">
           <span id="pbBaseArchTag" class="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-950/75 text-cyan-200 border border-cyan-400/40 backdrop-blur-sm">🏛️ ORBITAL CITADEL</span>
         </div>
@@ -664,7 +664,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.31';
+      const GAME_VERSION = 'V1.1210.33';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1190,7 +1190,7 @@
           this.bgmStarted = true;
           try {
             const master = this.ctx.createGain();
-            master.gain.value = this.muted ? 0 : 0.28;
+            master.gain.value = this.muted ? 0 : 0.18;
             master.connect(this.ctx.destination);
             this.bgmMaster = master;
             this.restartBgmLoops();
@@ -1198,7 +1198,7 @@
         },
         syncMute() {
           if (this.bgmMaster && this.ctx) {
-            this.bgmMaster.gain.setTargetAtTime(this.muted ? 0 : 0.28, this.ctx.currentTime, 0.08);
+            this.bgmMaster.gain.setTargetAtTime(this.muted ? 0 : 0.18, this.ctx.currentTime, 0.08);
           }
         }
       };
@@ -3580,6 +3580,15 @@
         { id: 'astral',  en: '✨ ASTRAL SANCTUARY', ko: '✨ 아스트랄 성역' }
       ];
 
+      const BASE_BG_IMAGES = {};
+      function getBaseBgImage(archIdx) {
+        if (BASE_BG_IMAGES[archIdx]) return BASE_BG_IMAGES[archIdx];
+        const img = new Image();
+        img.src = `bases/base_${archIdx}.webp`;
+        BASE_BG_IMAGES[archIdx] = img;
+        return img;
+      }
+
       function renderPlanetBaseScene(stageNum, tSec = 0) {
         const cvs = el('pbBaseCanvas');
         if (!cvs) return;
@@ -3587,10 +3596,50 @@
         if (!bctx) return;
         const w = cvs.width, h = cvs.height;
         const stg = Math.max(1, Math.min(100, stageNum || 1));
+        const archIdx = (stg - 1) % BASE_ARCH_TYPES.length;
         const pl = PLANET_THEMES[(stg - 1) % PLANET_THEMES.length];
-        const arch = BASE_ARCH_TYPES[(stg - 1) % BASE_ARCH_TYPES.length];
+        const arch = BASE_ARCH_TYPES[archIdx];
         const rim = pl.rim || '#38bdf8';
         const col = pl.color || '#0ea5e9';
+        const bgImg = getBaseBgImage(archIdx);
+        if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+          bctx.clearRect(0, 0, w, h);
+          const scale = Math.max(w / bgImg.naturalWidth, h / bgImg.naturalHeight);
+          const dw = bgImg.naturalWidth * scale;
+          const dh = bgImg.naturalHeight * scale;
+          bctx.drawImage(bgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+          const vig = bctx.createLinearGradient(0, 0, 0, h);
+          vig.addColorStop(0, 'rgba(2, 6, 23, 0.45)');
+          vig.addColorStop(0.45, 'rgba(2, 6, 23, 0.08)');
+          vig.addColorStop(1, 'rgba(2, 6, 23, 0.65)');
+          bctx.fillStyle = vig;
+          bctx.fillRect(0, 0, w, h);
+          // Docked Player Starship & Tractor Beam over the illustration
+          const padX = w - 64, padY = h - 18;
+          const hoverY = padY - 40 + Math.sin(tSec * 2.6) * 3;
+          const beamAlpha = 0.22 + 0.14 * Math.sin(tSec * 4);
+          const beamG = bctx.createLinearGradient(padX, hoverY, padX, padY);
+          beamG.addColorStop(0, `rgba(52, 211, 153, ${beamAlpha})`);
+          beamG.addColorStop(1, 'rgba(34, 211, 238, 0.04)');
+          bctx.fillStyle = beamG;
+          bctx.beginPath();
+          bctx.moveTo(padX - 10, hoverY + 8);
+          bctx.lineTo(padX + 10, hoverY + 8);
+          bctx.lineTo(padX + 24, padY);
+          bctx.lineTo(padX - 24, padY);
+          bctx.closePath();
+          bctx.fill();
+          const spriteList = [Sprites.exosuit, Sprites.capsule, Sprites.shuttle, Sprites.starter, Sprites.hero, Sprites.stealth, Sprites.battlecruiser, Sprites.quantum, Sprites.titan, Sprites.sovereign];
+          const shipSp = spriteList[Math.max(0, Math.min(9, saveData.shipStage || 0))];
+          if (shipSp && (shipSp.tagName === 'CANVAS' || (shipSp.complete && shipSp.naturalWidth > 0))) {
+            bctx.save();
+            bctx.translate(padX, hoverY);
+            bctx.shadowColor = '#22d3ee'; bctx.shadowBlur = 14;
+            bctx.drawImage(shipSp, -17, -17, 34, 34);
+            bctx.restore();
+          }
+          return;
+        }
 
         // Sky & Atmospheric Horizon Gradient
         bctx.clearRect(0, 0, w, h);
