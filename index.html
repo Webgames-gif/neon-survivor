@@ -15,13 +15,6 @@
   <!-- Telegram Mini App & Monetag SDK (Zone 12461359) -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="//libtl.com/sdk.js" data-zone="12461359" data-sdk="show_12461359"></script>
-  <!-- Google AdSense & H5 Games Ad Placement API (ca-pub-9508943088537210 를 본인 애드센스 게시자 ID로 교체하세요) -->
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9508943088537210" crossorigin="anonymous"></script>
-  <script>
-    window.adsbygoogle = window.adsbygoogle || [];
-    var adBreak = adConfig = function(o) { adsbygoogle.push(o); };
-    adConfig({ preloadAdBreaks: 'on', sound: 'on' });
-  </script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Orbitron:wght@600;700;800;900&display=swap');
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
@@ -662,7 +655,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.28';
+      const GAME_VERSION = 'V1.1210.30';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -723,7 +716,7 @@
         claimedOverlordPlanets: [],
         referredBy: '',
         lastShareReward: 0,
-        adStats: { network: 'adsense', pubId: 'ca-pub-9508943088537210', rewardedCount: 0, interstitialCount: 0, runsSinceAd: 0 }
+        adStats: { network: 'monetag', pubId: '12461359', rewardedCount: 0, interstitialCount: 0, runsSinceAd: 0 }
       };
 
       function loadSave() {
@@ -772,8 +765,8 @@
         let changed = false;
         if (hadExistingSave && (!prevSavedVer || compareVersions(GAME_VERSION, prevSavedVer) > 0)) {
           // Seamless schema migration without resetting user progress
-          saveData.adStats.network = 'adsense';
-          if (!saveData.adStats.pubId) saveData.adStats.pubId = 'ca-pub-9508943088537210';
+          saveData.adStats.network = 'monetag';
+          saveData.adStats.pubId = '12461359';
           saveData.shipStage = Math.max(0, Math.min(9, Number(saveData.shipStage) || 0));
           saveData.totalPlayTime = Math.max(0, Number(saveData.totalPlayTime) || Number(saveData.bestTime) || 0);
           saveData.shipGrade = Math.max(1, Math.min(10, Number(saveData.shipGrade) || 1));
@@ -7334,10 +7327,49 @@
       });
 
       // ==========================================
-      // 10. AD MANAGER (AdSense H5 / Poki / CrazyGames + Fallback)
+      // 10. AD MANAGER (Monetag / Poki / CrazyGames + Fallback)
       // ==========================================
       const AdManager = {
         activeTimer: null,
+        tryMonetag(type, title, isTMA, onReward, onFail) {
+          if (typeof window.show_12461359 !== 'function') {
+            if (onFail) onFail();
+            return false;
+          }
+          const wasMuted = Sound.muted;
+          Sound.muted = true;
+          const reqVar = String(title || 'ad').replace(/[^a-zA-Z0-9_.-]/g, '_').slice(0, 32) || 'ad';
+          const adStartTs = Date.now();
+          let done = false;
+          const fallbackTimer = setTimeout(() => {
+            if (done) return;
+            done = true;
+            Sound.muted = wasMuted;
+            if (onFail) onFail();
+          }, 15000);
+          window.show_12461359({ requestVar: reqVar }).then((result) => {
+            if (done) return;
+            done = true;
+            clearTimeout(fallbackTimer);
+            Sound.muted = wasMuted;
+            const adElapsed = Date.now() - adStartTs;
+            if (result && result.reward_event_type === 'non_valued' && type === 'rewarded') {
+              if (isTMA || adElapsed < 2000) {
+                showToast(saveData.lang === 'ko' ? '광고를 끝까지 시청해야 보상이 지급됩니다.' : 'Watch the full ad to claim your reward.');
+                return;
+              }
+            }
+            this.recordStat(type);
+            onReward();
+          }).catch(() => {
+            if (done) return;
+            done = true;
+            clearTimeout(fallbackTimer);
+            Sound.muted = wasMuted;
+            if (onFail) onFail();
+          });
+          return true;
+        },
         showAd(type, titleOrCb, maybeCb) {
           let title = typeof titleOrCb === 'string' ? titleOrCb : 'REWARDED SUPPLY';
           let onReward = typeof titleOrCb === 'function' ? titleOrCb : maybeCb;
@@ -7346,76 +7378,15 @@
             onReward();
             return;
           }
-          const net = saveData.adStats.network || 'adsense';
-          const adBreakReady = typeof window.adBreak === 'function' && !String(window.adBreak).includes('adsbygoogle.push');
+          const net = 'monetag';
           const isTMA = !!(window.Telegram && window.Telegram.WebApp && (window.Telegram.WebApp.initData || (window.Telegram.WebApp.platform && window.Telegram.WebApp.platform !== 'unknown')));
-          // 0) Live Monetag SDK (Zone 12461359) — TMA + Web fallback when AdSense isn't active
-          if (typeof window.show_12461359 === 'function' && (isTMA || !adBreakReady)) {
-            const wasMuted = Sound.muted;
-            Sound.muted = true;
-            const reqVar = String(title || 'ad').replace(/[^a-zA-Z0-9_.-]/g, '_').slice(0, 32) || 'ad';
-            const adStartTs = Date.now();
-            let done = false;
-            const fallbackTimer = setTimeout(() => {
-              if (done) return;
-              done = true;
-              Sound.muted = wasMuted;
-              if (type === 'interstitial') onReward();
-              else this.runSimulatedAd(type, title, 'monetag', onReward);
-            }, 15000);
-            window.show_12461359({ requestVar: reqVar }).then((result) => {
-              if (done) return;
-              done = true;
-              clearTimeout(fallbackTimer);
-              Sound.muted = wasMuted;
-              const adElapsed = Date.now() - adStartTs;
-              if (result && result.reward_event_type === 'non_valued' && type === 'rewarded') {
-                if (isTMA || adElapsed < 2000) {
-                  showToast(saveData.lang === 'ko' ? '광고를 끝까지 시청해야 보상이 지급됩니다.' : 'Watch the full ad to claim your reward.');
-                  return;
-                }
-              }
-              this.recordStat(type);
-              onReward();
-            }).catch(() => {
-              if (done) return;
-              done = true;
-              clearTimeout(fallbackTimer);
-              Sound.muted = wasMuted;
-              if (type === 'interstitial') onReward();
-              else this.runSimulatedAd(type, title, 'monetag', onReward);
-            });
-            return;
-          }
-          // 1) Live Google AdSense H5 Games (Ad Placement API)
-          if (net === 'adsense' && adBreakReady) {
-            const wasMuted = Sound.muted;
-            let settled = false;
-            window.adBreak({
-              type: type === 'rewarded' ? 'reward' : 'next',
-              name: title,
-              beforeAd: () => { Sound.muted = true; },
-              afterAd: () => { Sound.muted = wasMuted; },
-              beforeReward: (showAdFn) => showAdFn(),
-              adDismissed: () => {
-                settled = true;
-                Sound.muted = wasMuted;
-                showToast('Watch the full ad to claim your reward.');
-              },
-              adViewed: () => {
-                settled = true;
-                Sound.muted = wasMuted;
-                this.recordStat(type);
-                onReward();
-              },
-              adBreakDone: (info) => {
-                Sound.muted = wasMuted;
-                if (!settled && info && info.breakStatus !== 'viewed') {
-                  if (type === 'interstitial') onReward();
-                  else this.runSimulatedAd(type, title, net, onReward);
-                }
-              }
-            });
+          const simOrPass = (fallbackNet) => {
+            if (type === 'interstitial') onReward();
+            else this.runSimulatedAd(type, title, fallbackNet || net, onReward);
+          };
+          // 0) Live Monetag SDK (Zone 12461359)
+          if (typeof window.show_12461359 === 'function') {
+            this.tryMonetag(type, title, isTMA, onReward, () => simOrPass('monetag'));
             return;
           }
           // 2) Live Poki SDK (with required audio mute/unmute)
