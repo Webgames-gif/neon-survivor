@@ -524,6 +524,15 @@
         </div>
       </div>
 
+      <div id="pbBaseSceneWrap" class="relative rounded-xl overflow-hidden border border-slate-700/75 mb-2.5 bg-slate-950/90 shadow-inner">
+        <canvas id="pbBaseCanvas" width="520" height="118" class="w-full h-[94px] sm:h-[110px] block"></canvas>
+        <div class="absolute top-1.5 left-2 flex items-center gap-1 pointer-events-none">
+          <span id="pbBaseArchTag" class="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-950/75 text-cyan-200 border border-cyan-400/40 backdrop-blur-sm">🏛️ ORBITAL CITADEL</span>
+        </div>
+        <div class="absolute top-1.5 right-2 flex items-center gap-1 pointer-events-none">
+          <span id="pbBaseOverlordTag" class="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-950/75 text-amber-200 border border-amber-400/40 backdrop-blur-sm">👑 GUARDIAN</span>
+        </div>
+      </div>
       <p id="pbDesc" class="text-xs text-slate-300 mb-3">Docked at the Planet Outpost! Spend run Gold on tactical upgrades before warping to the next sector.</p>
       <div id="pbShopGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3"></div>
 
@@ -655,7 +664,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.30';
+      const GAME_VERSION = 'V1.1210.31';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -3559,6 +3568,200 @@
         wheelAnimId = requestAnimationFrame(step);
       }
 
+      let pbSceneStage = 1;
+      const BASE_ARCH_TYPES = [
+        { id: 'orbital', en: '🛸 ORBITAL RING DOCK', ko: '🛸 궤도 링 도크' },
+        { id: 'cryo',    en: '❄️ CRYO BIO-DOME',    ko: '❄️ 극지 바이오 돔' },
+        { id: 'magma',   en: '🌋 MAGMA REFINERY',   ko: '🌋 용암 제련소' },
+        { id: 'crystal', en: '💎 CRYSTAL CITADEL',  ko: '💎 크리스탈 성채' },
+        { id: 'cyber',   en: '⚡ CYBER FORTRESS',   ko: '⚡ 사이버 요새' },
+        { id: 'desert',  en: '☀️ SOLAR OUTPOST',    ko: '☀️ 태양광 전초기지' },
+        { id: 'quantum', en: '⚛️ QUANTUM LAB',      ko: '⚛️ 양자 관측소' },
+        { id: 'astral',  en: '✨ ASTRAL SANCTUARY', ko: '✨ 아스트랄 성역' }
+      ];
+
+      function renderPlanetBaseScene(stageNum, tSec = 0) {
+        const cvs = el('pbBaseCanvas');
+        if (!cvs) return;
+        const bctx = cvs.getContext('2d');
+        if (!bctx) return;
+        const w = cvs.width, h = cvs.height;
+        const stg = Math.max(1, Math.min(100, stageNum || 1));
+        const pl = PLANET_THEMES[(stg - 1) % PLANET_THEMES.length];
+        const arch = BASE_ARCH_TYPES[(stg - 1) % BASE_ARCH_TYPES.length];
+        const rim = pl.rim || '#38bdf8';
+        const col = pl.color || '#0ea5e9';
+
+        // Sky & Atmospheric Horizon Gradient
+        bctx.clearRect(0, 0, w, h);
+        const sky = bctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#020617');
+        sky.addColorStop(0.55, '#0b132b');
+        sky.addColorStop(1, rim + '44');
+        bctx.fillStyle = sky;
+        bctx.fillRect(0, 0, w, h);
+
+        // Deterministic Starfield
+        for (let i = 0; i < 36; i++) {
+          const sx = ((i * 137 + stg * 53) % (w - 10)) + 5;
+          const sy = ((i * 79 + stg * 29) % (h * 0.62)) + 4;
+          const tw = 0.35 + 0.55 * Math.abs(Math.sin(tSec * 1.8 + i));
+          bctx.fillStyle = i % 5 === 0 ? rim : '#e2e8f0';
+          bctx.globalAlpha = tw;
+          bctx.fillRect(sx, sy, (i % 3 === 0 ? 2 : 1.3), (i % 3 === 0 ? 2 : 1.3));
+        }
+        bctx.globalAlpha = 1;
+
+        // Rotating Planet in Background Sky (Left)
+        bctx.save();
+        bctx.translate(82, 56);
+        drawPlanetVisual(bctx, pl, 31, (tSec * 0.08 + stg * 0.13) % 1, true, tSec);
+        bctx.restore();
+
+        // Planetary Terrain Horizon
+        const groundY = h - 22;
+        bctx.fillStyle = '#070b19';
+        bctx.beginPath();
+        bctx.moveTo(0, h);
+        for (let x = 0; x <= w; x += 26) {
+          const hill = Math.sin(x * 0.024 + stg * 1.7) * 7 + Math.cos(x * 0.055 + stg) * 3;
+          bctx.lineTo(x, groundY - Math.max(-4, hill));
+        }
+        bctx.lineTo(w, h);
+        bctx.closePath();
+        bctx.fill();
+        bctx.strokeStyle = rim;
+        bctx.lineWidth = 1.4;
+        bctx.globalAlpha = 0.65;
+        bctx.stroke();
+        bctx.globalAlpha = 1;
+
+        // Distinct Base Architecture Silhouette (Center-Right)
+        const bx = w * 0.58, by = groundY;
+        bctx.save();
+        bctx.translate(bx, by);
+        bctx.strokeStyle = rim;
+        bctx.fillStyle = '#0f172a';
+        bctx.lineWidth = 1.6;
+        bctx.shadowColor = rim;
+        bctx.shadowBlur = 10;
+
+        if (arch.id === 'orbital') {
+          // Orbital Ring Dock + Twin Pylons
+          bctx.fillRect(-75, -18, 150, 18);
+          bctx.fillRect(-58, -46, 16, 28);
+          bctx.fillRect(42, -46, 16, 28);
+          bctx.strokeRect(-75, -18, 150, 18);
+          bctx.beginPath();
+          bctx.ellipse(0, -48, 66, 14, 0, 0, Math.PI * 2);
+          bctx.stroke();
+        } else if (arch.id === 'cryo') {
+          // Geodesic Ice Bio-Domes
+          [-46, 0, 48].forEach((dx, idx) => {
+            const dr = idx === 1 ? 34 : 22;
+            bctx.beginPath();
+            bctx.arc(dx, 0, dr, Math.PI, 0);
+            bctx.closePath();
+            bctx.fill();
+            bctx.stroke();
+            bctx.fillStyle = col + '55';
+            bctx.beginPath();
+            bctx.arc(dx, 0, dr * 0.55, Math.PI, 0);
+            bctx.fill();
+            bctx.fillStyle = '#0f172a';
+          });
+        } else if (arch.id === 'magma') {
+          // Magma Refinery + Twin Reactor Stacks + Lava Glow
+          bctx.fillStyle = '#f97316';
+          bctx.fillRect(-82, -5, 164, 5);
+          bctx.fillStyle = '#0f172a';
+          bctx.fillRect(-62, -42, 22, 42); bctx.strokeRect(-62, -42, 22, 42);
+          bctx.fillRect(-20, -56, 40, 56); bctx.strokeRect(-20, -56, 40, 56);
+          bctx.fillRect(40, -38, 20, 38); bctx.strokeRect(40, -38, 20, 38);
+          bctx.fillStyle = '#fb923c';
+          bctx.fillRect(-10, -44, 20, 8);
+        } else if (arch.id === 'crystal') {
+          // Tall Faceted Crystal Spires
+          const spires = [[-56, 36], [-26, 56], [4, 68], [34, 48], [62, 32]];
+          spires.forEach(([sx, sh]) => {
+            bctx.beginPath();
+            bctx.moveTo(sx - 12, 0);
+            bctx.lineTo(sx, -sh);
+            bctx.lineTo(sx + 12, 0);
+            bctx.closePath();
+            bctx.fill();
+            bctx.stroke();
+          });
+        } else if (arch.id === 'cyber') {
+          // Neon Stepped Skyscrapers + Shield Grid
+          [[-64, 26, 38], [-32, 24, 58], [0, 30, 48], [36, 26, 62]].forEach(([sx, sw, sh]) => {
+            bctx.fillRect(sx, -sh, sw, sh);
+            bctx.strokeRect(sx, -sh, sw, sh);
+            bctx.fillStyle = rim;
+            bctx.fillRect(sx + 5, -sh + 7, sw - 10, 3);
+            bctx.fillRect(sx + 5, -sh + 16, sw - 10, 3);
+            bctx.fillStyle = '#0f172a';
+          });
+        } else if (arch.id === 'desert') {
+          // Solar Outpost + Wing Arrays + Dish
+          bctx.fillRect(-24, -36, 48, 36); bctx.strokeRect(-24, -36, 48, 36);
+          bctx.fillRect(-84, -22, 54, 10); bctx.strokeRect(-84, -22, 54, 10);
+          bctx.fillRect(30, -22, 54, 10); bctx.strokeRect(30, -22, 54, 10);
+          bctx.beginPath(); bctx.moveTo(0, -36); bctx.lineTo(0, -56); bctx.stroke();
+          bctx.beginPath(); bctx.arc(0, -58, 9, Math.PI * 0.15, Math.PI * 0.85); bctx.stroke();
+        } else if (arch.id === 'quantum') {
+          // Quantum Observatory + Rotating Singularity Rings
+          bctx.fillRect(-44, -24, 88, 24); bctx.strokeRect(-44, -24, 88, 24);
+          bctx.save();
+          bctx.translate(0, -46);
+          bctx.rotate(tSec * 0.9);
+          bctx.beginPath(); bctx.ellipse(0, 0, 32, 10, 0.35, 0, Math.PI * 2); bctx.stroke();
+          bctx.beginPath(); bctx.ellipse(0, 0, 32, 10, -0.35, 0, Math.PI * 2); bctx.stroke();
+          bctx.fillStyle = '#fef08a';
+          bctx.beginPath(); bctx.arc(0, 0, 7, 0, Math.PI * 2); bctx.fill();
+          bctx.restore();
+        } else {
+          // Astral Sanctuary + Floating Pillars + Energy Core
+          [-52, -22, 22, 52].forEach((px, idx) => {
+            const ph = idx === 1 || idx === 2 ? 50 : 34;
+            bctx.fillRect(px - 6, -ph, 12, ph);
+            bctx.strokeRect(px - 6, -ph, 12, ph);
+          });
+          const fy = -54 + Math.sin(tSec * 2.5) * 4;
+          bctx.fillStyle = '#fbbf24';
+          bctx.beginPath();
+          bctx.moveTo(0, fy - 12); bctx.lineTo(10, fy); bctx.lineTo(0, fy + 12); bctx.lineTo(-10, fy);
+          bctx.closePath(); bctx.fill();
+        }
+        bctx.restore();
+
+        // Docked Player Starship & Pulsing Tractor Beam (Right-Side Landing Pad)
+        const padX = w - 68, padY = groundY;
+        const hoverY = padY - 36 + Math.sin(tSec * 2.6) * 3;
+        const beamAlpha = 0.18 + 0.12 * Math.sin(tSec * 4);
+        const beamG = bctx.createLinearGradient(padX, hoverY, padX, padY);
+        beamG.addColorStop(0, `rgba(52, 211, 153, ${beamAlpha})`);
+        beamG.addColorStop(1, 'rgba(34, 211, 238, 0.04)');
+        bctx.fillStyle = beamG;
+        bctx.beginPath();
+        bctx.moveTo(padX - 10, hoverY + 8);
+        bctx.lineTo(padX + 10, hoverY + 8);
+        bctx.lineTo(padX + 24, padY);
+        bctx.lineTo(padX - 24, padY);
+        bctx.closePath();
+        bctx.fill();
+
+        const spriteList = [Sprites.exosuit, Sprites.capsule, Sprites.shuttle, Sprites.starter, Sprites.hero, Sprites.stealth, Sprites.battlecruiser, Sprites.quantum, Sprites.titan, Sprites.sovereign];
+        const shipSp = spriteList[Math.max(0, Math.min(9, saveData.shipStage || 0))];
+        if (shipSp && (shipSp.tagName === 'CANVAS' || (shipSp.complete && shipSp.naturalWidth > 0))) {
+          bctx.save();
+          bctx.translate(padX, hoverY);
+          bctx.shadowColor = '#22d3ee'; bctx.shadowBlur = 12;
+          bctx.drawImage(shipSp, -16, -16, 32, 32);
+          bctx.restore();
+        }
+      }
+
       function openPlanetBase(clearedStage, bonusGold, planetName) {
         // Reset temporary gear picked up in space back to saved Planet Loadout (+15 Gold per reset space level!)
         let spaceExtraLv = 0;
@@ -3601,6 +3804,12 @@
         const d = tDict();
         el('pbStageTag').textContent = `🏰 ${d.stageLabel} ${clearedStage} ${d.conquered}`;
         el('pbTitle').textContent = `🪐 ${planetName}`;
+        pbSceneStage = clearedStage;
+        const archInfo = BASE_ARCH_TYPES[(Math.max(1, clearedStage) - 1) % BASE_ARCH_TYPES.length];
+        if (el('pbBaseArchTag')) el('pbBaseArchTag').textContent = (saveData.lang === 'ko') ? archInfo.ko : archInfo.en;
+        const pbOv = getPlanetOverlord(clearedStage);
+        if (el('pbBaseOverlordTag')) el('pbBaseOverlordTag').textContent = `${pbOv.isUser ? '👑' : (pbOv.flag || '🚩')} ${pbOv.name}`;
+        renderPlanetBaseScene(clearedStage, performance.now() * 0.001);
         el('pbDesc').textContent = cashOut > 0 ? `${d.pbDocked} (+${bonusGold}🪙 · ${d.spaceReset}: +${cashOut}🪙)` : `${d.pbDocked} (+${bonusGold}🪙)`;
         el('btnPbNextStage').textContent = d.pbNext;
         el('btnPbSaveExit').textContent = d.pbSaveExit;
@@ -6651,6 +6860,7 @@
         const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
         lastTs = ts;
         if (state === 'PLAYING' && run) updateGame(dt);
+        if (state === 'PLANETBASE') renderPlanetBaseScene(pbSceneStage, ts * 0.001);
         render();
         rafId = requestAnimationFrame(loop);
       }
