@@ -274,19 +274,21 @@
 
       <!-- TAB 1: CORE & PLAY -->
       <div id="tab-core" class="tab-panel flex-1 min-h-0 overflow-y-auto pr-1.5">
-        <button id="btnDailyBonus" class="w-full mb-2 bg-gradient-to-r from-amber-500/25 via-orange-500/20 to-amber-500/25 hover:from-amber-500/35 hover:to-orange-500/30 rounded-xl px-3 py-2 border border-amber-400/45 neon-btn flex items-center justify-between gap-2">
-          <span id="dailyBtnLabel" class="text-xs font-extrabold text-amber-200">🎁 일일 보급</span>
-          <span id="dailyStatusText" class="text-xs sm:text-sm font-black text-amber-300 whitespace-nowrap">+200🪙 / +15💎</span>
-        </button>
+        <div class="grid grid-cols-2 gap-2 mb-2">
+          <button id="btnDailyBonus" class="w-full bg-gradient-to-r from-amber-500/25 via-orange-500/20 to-amber-500/25 hover:from-amber-500/35 hover:to-orange-500/30 rounded-xl px-2.5 py-2 border border-amber-400/45 neon-btn flex flex-col justify-between text-left gap-0.5 min-w-0">
+            <span id="dailyBtnLabel" class="text-[11px] font-extrabold text-amber-200 truncate">🎁 일일 보급</span>
+            <span id="dailyStatusText" class="text-[11px] font-black text-amber-300 whitespace-nowrap truncate">+200🪙 / +15💎</span>
+          </button>
 
-        <div id="inviteFriendCard" class="w-full mb-2 bg-gradient-to-r from-sky-500/15 via-indigo-500/15 to-purple-500/15 rounded-xl px-3 py-2 border border-sky-400/40 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div id="inviteTitle" class="text-[11px] font-extrabold text-sky-200 truncate">📨 INVITE FRIENDS</div>
-            <div id="inviteDesc" class="text-[9px] text-slate-300 truncate">Daily Share: +15💎 +2🔩 · Friend: +25💎</div>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button id="btnTgShare" type="button" class="px-2 py-1 rounded-lg text-[10px] font-black bg-sky-500/25 hover:bg-sky-500/35 text-sky-200 border border-sky-400/50 neon-btn">✈️ SHARE</button>
-            <button id="btnCopyRef" type="button" class="px-2 py-1 rounded-lg text-[10px] font-black bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 neon-btn">📋</button>
+          <div id="inviteFriendCard" class="w-full bg-gradient-to-r from-sky-500/15 via-indigo-500/15 to-purple-500/15 rounded-xl px-2.5 py-2 border border-sky-400/40 flex items-center justify-between gap-1.5 min-w-0">
+            <div class="min-w-0 flex-1">
+              <div id="inviteTitle" class="text-[11px] font-extrabold text-sky-200 truncate">📨 INVITE</div>
+              <div id="inviteDesc" class="text-[9px] text-slate-300 truncate">+15💎 +2🔩</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btnTgShare" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-black bg-sky-500/25 hover:bg-sky-500/35 text-sky-200 border border-sky-400/50 neon-btn">✈️</button>
+              <button id="btnCopyRef" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-black bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 neon-btn">📋</button>
+            </div>
           </div>
         </div>
 
@@ -313,45 +315,63 @@
 
         <!-- SHIP & PILOT COMBAT STATS PANEL -->
         <div id="lobbyStatsCard" class="card-premium rounded-2xl p-3 sm:p-3.5 border border-indigo-400/30 mt-2 space-y-2">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span id="lobbyStatsTitle" class="text-xs font-black uppercase tracking-wider text-indigo-300">📊 함대 전투 스텟</span>
-            <span id="lobbyStatsPowerBadge" class="font-display text-[10px] font-black px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">PWR 100</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnToggleStatsDetail" type="button" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">▾ 상세</button>
+              <span id="lobbyStatsPowerBadge" class="font-display text-[10px] font-black px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">PWR 100</span>
+            </div>
           </div>
           <div id="lobbyStatsGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center"></div>
-          <div id="lobbyStatsBreakdown" class="text-[10px] text-slate-400 font-semibold text-center bg-slate-950/65 rounded-lg px-2 py-1 border border-slate-800/70"></div>
+          <div id="lobbyStatsBreakdown" class="hidden text-[10px] text-slate-400 font-semibold text-center bg-slate-950/65 rounded-lg px-2 py-1 border border-slate-800/70"></div>
         </div>
       </div>
 
       <!-- TAB 1.5: PLANET MINING & WEAPON FORGE -->
       <div id="tab-mining" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto pr-1.5 space-y-2.5 pb-2">
-        <div id="miningSectorCard" class="card-premium rounded-xl p-2.5 border border-cyan-400/35"></div>
-        <div id="miningOresCard" class="card-premium rounded-xl p-2.5 border border-slate-700/70"></div>
-        <div id="miningMarketCard" class="card-premium rounded-xl p-2.5 border border-emerald-400/35"></div>
-        <div id="miningForgeCard" class="card-premium rounded-xl p-2.5 border border-amber-400/35"></div>
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800 sticky top-0 z-10 backdrop-blur-sm">
+          <button id="btnMineSubMine" type="button" class="py-1.5 rounded-lg text-[11px] font-black transition bg-cyan-500/25 text-cyan-200 border border-cyan-400/45">⛏️ 채굴 · 거래소</button>
+          <button id="btnMineSubForge" type="button" class="py-1.5 rounded-lg text-[11px] font-black transition text-slate-400 hover:text-white border border-transparent">⚒️ 무기 대장간</button>
+        </div>
+        <div id="miningSubMine" class="space-y-2.5">
+          <div id="miningSectorCard" class="card-premium rounded-xl p-2.5 border border-cyan-400/35"></div>
+          <div id="miningOresCard" class="card-premium rounded-xl p-2.5 border border-slate-700/70"></div>
+          <div id="miningMarketCard" class="card-premium rounded-xl p-2.5 border border-emerald-400/35"></div>
+        </div>
+        <div id="miningSubForge" class="hidden space-y-2.5">
+          <div id="miningForgeCard" class="card-premium rounded-xl p-2.5 border border-amber-400/35"></div>
+        </div>
       </div>
 
       <!-- TAB 2: HANGAR (SKINS + 10 WEAPONS PREVIEW) -->
       <div id="tab-hangar" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto pr-1.5">
-        <div id="shipEvoPanel" class="card-premium rounded-xl p-3 mb-4 border border-cyan-400/40"></div>
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-200">WEAPON ARSENAL (10)</h2>
-          <span id="arsenalStats" class="font-display text-[10px] font-black text-cyan-300">LV.1/55 (2%)</span>
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800 mb-2.5 sticky top-0 z-10 backdrop-blur-sm">
+          <button id="btnHangarSubFleet" type="button" class="py-1.5 rounded-lg text-[11px] font-black transition bg-cyan-500/25 text-cyan-200 border border-cyan-400/45">🚀 기체 · 무기</button>
+          <button id="btnHangarSubWorld" type="button" class="py-1.5 rounded-lg text-[11px] font-black transition text-slate-400 hover:text-white border border-transparent">🪐 100행성 · 미션</button>
         </div>
-        <div id="weaponCodexGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4"></div>
+        <div id="hangarSubFleet">
+          <div id="shipEvoPanel" class="card-premium rounded-xl p-3 mb-4 border border-cyan-400/40"></div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-200">WEAPON ARSENAL (10)</h2>
+            <span id="arsenalStats" class="font-display text-[10px] font-black text-cyan-300">LV.1/55 (2%)</span>
+          </div>
+          <div id="weaponCodexGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4"></div>
+        </div>
+        <div id="hangarSubWorld" class="hidden">
+          <!-- Missions -->
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🎯 MISSIONS & REWARDS</h2>
+            <span id="missionCountBadge" class="text-[10px] font-bold text-slate-400">0/6</span>
+          </div>
+          <div id="missionList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-4"></div>
 
-        <!-- Missions -->
-        <div class="flex items-center justify-between mb-1.5">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🎯 MISSIONS & REWARDS</h2>
-          <span id="missionCountBadge" class="text-[10px] font-bold text-slate-400">0/6</span>
+          <!-- 100-Planet Conquest Codex -->
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">🪐 100-PLANET CONQUEST</h2>
+            <span id="conquestStats" class="text-[10px] font-black text-emerald-300">0/100 (+0% Might)</span>
+          </div>
+          <div id="conquestGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 pb-2"></div>
         </div>
-        <div id="missionList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-4"></div>
-
-        <!-- 100-Planet Conquest Codex -->
-        <div class="flex items-center justify-between mb-1.5">
-          <h2 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">🪐 100-PLANET CONQUEST</h2>
-          <span id="conquestStats" class="text-[10px] font-black text-emerald-300">0/100 (+0% Might)</span>
-        </div>
-        <div id="conquestGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 pb-2"></div>
       </div>
       <!-- TAB 3: LEADERBOARD RANKING -->
       <div id="tab-rank" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto pr-1.5">
@@ -448,7 +468,10 @@
         <span id="pModalMyScore" class="font-black text-cyan-300 tabular-nums">-</span>
       </div>
       <div id="pModalPerk" class="text-[10px] text-emerald-300 font-bold text-center"></div>
-      <button id="btnPModalWarp" type="button" class="w-full py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-cyan-400 via-sky-400 to-purple-500 text-slate-950 neon-btn">🚀 WARP &amp; LAUNCH</button>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnPModalEnter" type="button" class="w-full py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 neon-btn">🏰 ENTER PLANET</button>
+        <button id="btnPModalWarp" type="button" class="w-full py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-cyan-400 via-sky-400 to-purple-500 text-slate-950 neon-btn">🚀 WARP &amp; LAUNCH</button>
+      </div>
     </div>
   </div>
 
@@ -664,7 +687,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.33';
+      const GAME_VERSION = 'V1.1210.35';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1516,7 +1539,7 @@
             speed: Math.round(220 * (1 + forgeSpdBonus)), magnet: magnetBase, might: mightMult, greed: greedMult,
             crit: critChance, haste: baseHaste, xpMult: vipMult * (getPlanetOverlord(Math.max(1, saveData.lastStage || 1)).isUser ? 1.10 : 1.0),
             level: Math.max(1, saveData.lastLevel || 1), xp: 0, xpNext: (() => { let xn = 12; const lv = Math.max(1, saveData.lastLevel || 1); for (let i = 1; i < lv; i++) xn = Math.floor(xn * 1.28 + 6); return xn; })(), invuln: 0,
-            dashCd: 0, dashMaxCd: 2.2, dashTime: 0, dashDx: 1, dashDy: 0
+            dashCd: 0, dashMaxCd: 2.2, dashTime: 0, dashGlide: 0, dashDx: 1, dashDy: 0
           },
           weapons: { ...(saveData.planetWeapons || { pulse: 1, orbit: 0, chain: 0, nova: 0, missile: 0, laser: 0, drone: 0, meteor: 0, frost: 0, vortex: 0 }) },
           inPlanetShop: false,
@@ -2345,8 +2368,15 @@
             el('lobbyStatsBreakdown').textContent = isKoStats
               ? `🎖️ 파일럿 LV.${rpgLv} (+${Math.round(rpgMight * 100)}%) · 🚀 ${shipStage + 1}단계 ${shipGrade}등급 (+${Math.round(shipMightBonus * 100)}%) · 🪐 정복 ${conqCnt} (+${conqCnt * 2}%) · ⚒️ 제작 ${totalForgeLv} (+${Math.round(forgeMightBonus * 100)}%)`
               : `🎖️ Pilot LV.${rpgLv} (+${Math.round(rpgMight * 100)}%) · 🚀 STG ${shipStage + 1} GRD ${shipGrade} (+${Math.round(shipMightBonus * 100)}%) · 🪐 ${conqCnt} Conq (+${conqCnt * 2}%) · ⚒️ Forge ${totalForgeLv} (+${Math.round(forgeMightBonus * 100)}%)`;
+            el('lobbyStatsBreakdown').classList.toggle('hidden', !lobbyStatsDetailOpen);
+          }
+          if (el('btnToggleStatsDetail')) {
+            el('btnToggleStatsDetail').textContent = lobbyStatsDetailOpen
+              ? (isKoStats ? '▴ 접기' : '▴ Hide')
+              : (isKoStats ? '▾ 상세' : '▾ Detail');
           }
         }
+        if (typeof syncHangarSubTabUI === 'function') syncHangarSubTabUI();
 
         // Meta Upgrades (6 - removed from UI, kept guarded)
         const grid = el('metaShopGrid');
@@ -3846,26 +3876,39 @@
           saveData.gold += run.gold;
           run.gold = 0;
         }
+        const isLobbyVisit = Boolean(window._pbLobbyVisitPlanetId && window._pbLobbyVisitPlanetId === clearedStage);
         writeSave();
-        awardRunRpgExp();
-        run.inPlanetShop = true;
+        if (!isLobbyVisit) awardRunRpgExp();
+        run.inPlanetShop = !isLobbyVisit;
         setOverlayState('PLANETBASE');
         const d = tDict();
+        const isKoPb = saveData.lang === 'ko';
         el('pbStageTag').textContent = `🏰 ${d.stageLabel} ${clearedStage} ${d.conquered}`;
         el('pbTitle').textContent = `🪐 ${planetName}`;
         pbSceneStage = clearedStage;
         const archInfo = BASE_ARCH_TYPES[(Math.max(1, clearedStage) - 1) % BASE_ARCH_TYPES.length];
-        if (el('pbBaseArchTag')) el('pbBaseArchTag').textContent = (saveData.lang === 'ko') ? archInfo.ko : archInfo.en;
+        if (el('pbBaseArchTag')) el('pbBaseArchTag').textContent = isKoPb ? archInfo.ko : archInfo.en;
         const pbOv = getPlanetOverlord(clearedStage);
         if (el('pbBaseOverlordTag')) el('pbBaseOverlordTag').textContent = `${pbOv.isUser ? '👑' : (pbOv.flag || '🚩')} ${pbOv.name}`;
         renderPlanetBaseScene(clearedStage, performance.now() * 0.001);
-        el('pbDesc').textContent = cashOut > 0 ? `${d.pbDocked} (+${bonusGold}🪙 · ${d.spaceReset}: +${cashOut}🪙)` : `${d.pbDocked} (+${bonusGold}🪙)`;
-        el('btnPbNextStage').textContent = d.pbNext;
-        el('btnPbSaveExit').textContent = d.pbSaveExit;
-        if (el('btnPbReplayStage')) el('btnPbReplayStage').textContent = d.pbReplay;
-        if (el('pbWeaponShopTitle')) el('pbWeaponShopTitle').textContent = d.pbWeaponShopTitle || '🔫 10 PERMANENT WEAPONS';
-        run.lastClearedStage = clearedStage;
-        saveCurrentRun();
+        if (isLobbyVisit) {
+          el('pbDesc').textContent = isKoPb
+            ? '정복한 행성 기지에 입항했습니다. 영구 무기 강화 및 기체 정비를 진행하거나 이 행성으로 출격할 수 있습니다.'
+            : 'Docked at conquered planet base. Upgrade permanent weapons or warp directly to this planet.';
+          el('btnPbNextStage').textContent = isKoPb ? `🚀 STG ${clearedStage} 워프 출격` : `🚀 WARP TO STG ${clearedStage}`;
+          el('btnPbSaveExit').textContent = isKoPb ? '🏠 로비로 돌아가기' : '🏠 BACK TO LOBBY';
+          if (el('btnPbReplayStage')) el('btnPbReplayStage').classList.add('hidden');
+        } else {
+          el('pbDesc').textContent = cashOut > 0 ? `${d.pbDocked} (+${bonusGold}🪙 · ${d.spaceReset}: +${cashOut}🪙)` : `${d.pbDocked} (+${bonusGold}🪙)`;
+          el('btnPbNextStage').textContent = d.pbNext;
+          el('btnPbSaveExit').textContent = d.pbSaveExit;
+          if (el('btnPbReplayStage')) {
+            el('btnPbReplayStage').classList.remove('hidden');
+            el('btnPbReplayStage').textContent = d.pbReplay;
+          }
+          run.lastClearedStage = clearedStage;
+          saveCurrentRun();
+        }
 
         let selectedWeaponBought = false;
         const priceMult = 1 + (clearedStage - 1) * 0.25;
@@ -3929,12 +3972,13 @@
             renderPbShop();
             updateHud();
           });
-          grid.appendChild(repairBtn);
+          if (!isLobbyVisit) grid.appendChild(repairBtn);
 
           const getTotalWepLv = () => WEAPON_DEFS.reduce((acc, w) => acc + Math.min(w.max, run.weapons[w.id] || 0), 0);
           const getWepCostAt = (offset = 0) => Math.round((80 + (getTotalWepLv() + offset) * 12) * (1 + (clearedStage - 1) * 0.12));
 
           shopItems.forEach(it => {
+            if (isLobbyVisit && !it.dynamicCost) return;
             if (it.dynamicCost) {
               const singleCost = getWepCostAt(0);
               const availCount = WEAPON_DEFS.reduce((acc, w) => acc + Math.max(0, w.max - (run.weapons[w.id] || 0)), 0);
@@ -4713,7 +4757,8 @@
         if (p.dashCd > 0) return;
         p.dashCd = p.dashMaxCd;
         p.dashTime = 0.16;
-        p.invuln = Math.max(p.invuln, 0.45);
+        p.dashGlide = 0.38;
+        p.invuln = Math.max(p.invuln, 0.60);
         Sound.dash();
         spawnParticles(p.x, p.y, run.skin.color, 14, 190);
       }
@@ -4856,13 +4901,19 @@
           }
         }
 
-        const moving = mag > 0.05 || p.dashTime > 0;
-        run.moveSpeedRatio = p.dashTime > 0 ? 2.2 : (mag > 0.05 ? 1.0 : 0);
+        if (mag > 0.05) p.dashGlide = 0;
+        const moving = mag > 0.05 || p.dashTime > 0 || (p.dashGlide || 0) > 0;
+        run.moveSpeedRatio = p.dashTime > 0 ? 2.2 : (mag > 0.05 ? 1.0 : ((p.dashGlide || 0) > 0 ? 0.75 : 0));
         if (p.dashTime > 0) {
           p.dashTime -= dt;
           p.x += p.dashDx * p.speed * 3.1 * dt;
           p.y += p.dashDy * p.speed * 3.1 * dt;
           spawnParticles(p.x, p.y, run.skin.color, 2, 70);
+        } else if ((p.dashGlide || 0) > 0) {
+          p.dashGlide = Math.max(0, p.dashGlide - dt);
+          const glideMult = 0.55 + (p.dashGlide / 0.38) * 0.65;
+          p.x += p.dashDx * p.speed * glideMult * dt;
+          p.y += p.dashDy * p.speed * glideMult * dt;
         } else {
           const spdMult = run.overdriveTimer > 0 ? 1.45 : 1.0;
           p.x += mx * p.speed * spdMult * dt;
@@ -6951,7 +7002,7 @@
         } else { pointer.dx = 0; pointer.dy = 0; }
       }
       function endPointer(isTouchEnd = false) {
-        const shouldDash = pointer.active && (isTouchEnd || pointer.isTouch) && pointer.hasMoved && state === 'PLAYING';
+        const shouldDash = pointer.active && pointer.hasMoved && state === 'PLAYING';
         pointer.active = false; pointer.isTouch = false; pointer.hasMoved = false;
         pointer.dx = 0; pointer.dy = 0;
         if (shouldDash) triggerDash();
@@ -6965,7 +7016,48 @@
       canvas.addEventListener('touchend', () => endPointer(true));
       canvas.addEventListener('touchcancel', () => endPointer(false));
 
+      let miningSubTab = 'mine';
+      let hangarSubTab = 'fleet';
+      let lobbyStatsDetailOpen = false;
+
+      function syncMiningSubTabUI() {
+        const isKo = saveData.lang === 'ko';
+        const bm = el('btnMineSubMine');
+        const bf = el('btnMineSubForge');
+        const pm = el('miningSubMine');
+        const pf = el('miningSubForge');
+        if (bm) {
+          bm.textContent = isKo ? '⛏️ 채굴 · 거래소' : '⛏️ MINER & EXCHANGE';
+          bm.className = `py-1.5 rounded-lg text-[11px] font-black transition border ${miningSubTab === 'mine' ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/45' : 'text-slate-400 hover:text-white border-transparent'}`;
+        }
+        if (bf) {
+          bf.textContent = isKo ? '⚒️ 무기 대장간' : '⚒️ WEAPON FORGE';
+          bf.className = `py-1.5 rounded-lg text-[11px] font-black transition border ${miningSubTab === 'forge' ? 'bg-amber-500/25 text-amber-200 border-amber-400/45' : 'text-slate-400 hover:text-white border-transparent'}`;
+        }
+        if (pm) pm.classList.toggle('hidden', miningSubTab !== 'mine');
+        if (pf) pf.classList.toggle('hidden', miningSubTab !== 'forge');
+      }
+
+      function syncHangarSubTabUI() {
+        const isKo = saveData.lang === 'ko';
+        const bf = el('btnHangarSubFleet');
+        const bw = el('btnHangarSubWorld');
+        const pf = el('hangarSubFleet');
+        const pw = el('hangarSubWorld');
+        if (bf) {
+          bf.textContent = isKo ? '🚀 기체 · 무기' : '🚀 SHIP & WEAPONS';
+          bf.className = `py-1.5 rounded-lg text-[11px] font-black transition border ${hangarSubTab === 'fleet' ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/45' : 'text-slate-400 hover:text-white border-transparent'}`;
+        }
+        if (bw) {
+          bw.textContent = isKo ? '🪐 100행성 · 미션' : '🪐 100 PLANETS & MISSIONS';
+          bw.className = `py-1.5 rounded-lg text-[11px] font-black transition border ${hangarSubTab === 'world' ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/45' : 'text-slate-400 hover:text-white border-transparent'}`;
+        }
+        if (pf) pf.classList.toggle('hidden', hangarSubTab !== 'fleet');
+        if (pw) pw.classList.toggle('hidden', hangarSubTab !== 'world');
+      }
+
       function renderMiningTab() {
+        syncMiningSubTabUI();
         checkForgeCompletion();
         const sectorCard = el('miningSectorCard');
         const oresCard = el('miningOresCard');
@@ -7382,6 +7474,18 @@
             ? (isKo ? '✨ 지배 혜택 적용 중: 이 행성 출격 시 XP +10% & 채굴 +1%' : '✨ Overlord Perk Active: +10% XP here & +1% Mining')
             : (isKo ? '💡 지배자 점수 돌파 시 최초 +5💎 & 채굴 +1% 혜택!' : '💡 Beat Overlord score for +5💎 first claim & +1% Mining!');
         }
+        const enterBtn = el('btnPModalEnter');
+        if (enterBtn) {
+          enterBtn.disabled = !isConquered;
+          enterBtn.className = `w-full py-2.5 rounded-xl text-xs font-black ${
+            isConquered
+              ? 'bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 neon-btn'
+              : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+          }`;
+          enterBtn.textContent = isConquered
+            ? (isKo ? '🏰 행성 들어가기' : '🏰 ENTER PLANET')
+            : (isKo ? '🔒 클리어 시 입장 가능' : '🔒 Clear to Enter');
+        }
         const warpBtn = el('btnPModalWarp');
         if (warpBtn) {
           warpBtn.disabled = !isUnlocked;
@@ -7391,10 +7495,70 @@
               : 'bg-slate-800 text-slate-500 cursor-not-allowed'
           }`;
           warpBtn.textContent = isUnlocked
-            ? (isKo ? `🚀 STG ${pl.id} 행성으로 워프 출격` : `🚀 WARP TO STG ${pl.id}`)
-            : (isKo ? '🔒 이전 행성을 먼저 클리어하세요' : '🔒 Clear previous planets first');
+            ? (isKo ? `🚀 STG ${pl.id} 워프 출격` : `🚀 WARP STG ${pl.id}`)
+            : (isKo ? '🔒 이전 행성 클리어' : '🔒 Clear Prev First');
         }
         if (el('planetInfoModal')) el('planetInfoModal').classList.remove('hidden');
+      }
+
+      function enterConqueredPlanetFromLobby(planetId) {
+        if (!Array.isArray(saveData.conqueredPlanets) || !saveData.conqueredPlanets.includes(planetId)) {
+          showToast(saveData.lang === 'ko' ? '🔒 클리어하지 못한 행성은 들어갈 수 없습니다.' : '🔒 You must clear this planet first.');
+          return;
+        }
+        const pl = PLANET_DEFS[(planetId - 1) % PLANET_DEFS.length] || { name: `Planet ${planetId}` };
+        const baseWeps = { pulse: 1, ...(saveData.planetWeapons || {}) };
+        window._pbLobbyVisitPlanetId = planetId;
+        run = {
+          stage: planetId,
+          gold: 0,
+          weapons: { ...baseWeps },
+          passives: { haste: 0, speed: 0, regen: 0 },
+          player: {
+            level: saveData.rpgLv || 1,
+            hp: 100,
+            maxHp: 100,
+            might: 1,
+            haste: 1,
+            speed: 220,
+            dashMaxCd: 2.2,
+            regen: 0.45
+          },
+          attachedParts: [],
+          flyParts: [],
+          inPlanetShop: false
+        };
+        openPlanetBase(planetId, 0, pl.name);
+      }
+
+      if (el('btnToggleStatsDetail')) {
+        el('btnToggleStatsDetail').addEventListener('click', () => {
+          Sound.init();
+          lobbyStatsDetailOpen = !lobbyStatsDetailOpen;
+          const isKoStats = (saveData.lang || 'ko') === 'ko';
+          if (el('lobbyStatsBreakdown')) el('lobbyStatsBreakdown').classList.toggle('hidden', !lobbyStatsDetailOpen);
+          el('btnToggleStatsDetail').textContent = lobbyStatsDetailOpen
+            ? (isKoStats ? '▴ 접기' : '▴ Hide')
+            : (isKoStats ? '▾ 상세' : '▾ Detail');
+          Sound.gem();
+        });
+      }
+      if (el('btnMineSubMine')) el('btnMineSubMine').addEventListener('click', () => { Sound.init(); miningSubTab = 'mine'; syncMiningSubTabUI(); Sound.gem(); });
+      if (el('btnMineSubForge')) el('btnMineSubForge').addEventListener('click', () => { Sound.init(); miningSubTab = 'forge'; syncMiningSubTabUI(); Sound.gem(); });
+      if (el('btnHangarSubFleet')) el('btnHangarSubFleet').addEventListener('click', () => { Sound.init(); hangarSubTab = 'fleet'; syncHangarSubTabUI(); Sound.gem(); });
+      if (el('btnHangarSubWorld')) el('btnHangarSubWorld').addEventListener('click', () => { Sound.init(); hangarSubTab = 'world'; syncHangarSubTabUI(); Sound.gem(); });
+
+      if (el('btnPModalEnter')) {
+        el('btnPModalEnter').addEventListener('click', () => {
+          Sound.init();
+          if (!Array.isArray(saveData.conqueredPlanets) || !saveData.conqueredPlanets.includes(selectedWarpPlanetId)) {
+            showToast(saveData.lang === 'ko' ? '🔒 클리어하지 못한 행성은 들어갈 수 없습니다.' : '🔒 Clear this planet first.');
+            return;
+          }
+          if (el('planetInfoModal')) el('planetInfoModal').classList.add('hidden');
+          enterConqueredPlanetFromLobby(selectedWarpPlanetId);
+          Sound.gem();
+        });
       }
 
       if (el('btnPModalClose')) {
@@ -7520,6 +7684,15 @@
       });
       if (el('btnPbNextStage')) el('btnPbNextStage').addEventListener('click', () => {
         Sound.init();
+        if (window._pbLobbyVisitPlanetId) {
+          const targetStg = window._pbLobbyVisitPlanetId;
+          window._pbLobbyVisitPlanetId = 0;
+          run = null;
+          window._pendingWarpLaunch = { targetStage: targetStg, returnStage: getFrontierStage() };
+          if (!saveData.pilotLocked) { openPilotRegModal(); return; }
+          startNewGame();
+          return;
+        }
         spawnNextPlanet();
         saveCurrentRun();
         updateHud();
@@ -7537,6 +7710,13 @@
         showToast(`🔄 Replaying Planet LV.${run.stage}!`);
       });
       if (el('btnPbSaveExit')) el('btnPbSaveExit').addEventListener('click', () => {
+        if (window._pbLobbyVisitPlanetId) {
+          window._pbLobbyVisitPlanetId = 0;
+          run = null;
+          setOverlayState('LOBBY');
+          renderLobby();
+          return;
+        }
         const earned = run ? (run.gold || 0) : 0;
         saveCurrentRun();
         run = null;
