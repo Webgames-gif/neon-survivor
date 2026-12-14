@@ -714,7 +714,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.45';
+      const GAME_VERSION = 'V1.1210.46';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -3889,7 +3889,7 @@
             }
             btn.disabled = false;
             btn.className = 'w-full py-2.5 rounded-xl font-black text-sm bg-gradient-to-r from-amber-400 to-cyan-400 text-slate-950 shadow-lg neon-btn cursor-pointer';
-            btn.textContent = '✅ 확인';
+            btn.textContent = '✅ 확인 (ENTER)';
             btn.onclick = () => {
               modal.classList.add('hidden');
               if (onFinish) onFinish();
@@ -5097,9 +5097,23 @@
           run.rings.push({ x: e.x, y: e.y, r: 4, maxR: e.isBoss ? 140 : 34, life: e.isBoss ? 0.35 : 0.16, maxLife: e.isBoss ? 0.35 : 0.16, color: e.color });
           spawnParticles(e.x, e.y, e.color, e.isBoss ? 46 : 12, e.isBoss ? 280 : 155);
           spawnParticles(e.x, e.y, '#fbbf24', e.isBoss ? 20 : 4, e.isBoss ? 200 : 110);
-          if (!e.isBoss && ((e.tier === 2 && Math.random() < 0.14) || Math.random() < 0.025) && run.powerups.length < 6) {
+          if (!e.isBoss && ((e.tier === 2 && Math.random() < 0.05) || Math.random() < 0.008) && run.powerups.length < 3) {
             const kind = ['bomb', 'magnet', 'overdrive'][Math.floor(Math.random() * 3)];
-            run.powerups.push({ x: e.x, y: e.y, kind, life: 25 });
+            run.powerups.push({ x: e.x, y: e.y, kind, life: 22 });
+          }
+          // Combat Ore Drops (Bosses, Tier-2 Elites, Treasure Convoys)
+          const oreSec = Math.min(20, Math.max(1, Math.ceil((run.stage || 1) / 5)));
+          const oreDropCount = e.isBoss ? (Math.random() < 0.25 ? 3 : 2) : (e.isTreasure ? 2 : (e.tier === 2 && Math.random() < 0.18 ? 1 : 0));
+          if (oreDropCount > 0 && saveData.mining && saveData.mining.ores) {
+            const oreIcons = [];
+            for (let oi = 0; oi < oreDropCount; oi++) {
+              const oid = rollOreForSector(oreSec);
+              saveData.mining.ores[oid] = (saveData.mining.ores[oid] || 0) + 1;
+              const od = ORE_DEFS.find(x => x.id === oid);
+              if (od) oreIcons.push(od.icon);
+            }
+            writeSave();
+            if (oreIcons.length > 0) addFloatText(e.x, e.y - 16, `+${oreIcons.join('')}`, '#34d399');
           }
           const isGoldRush = run.stageMod && run.stageMod.id === 'gold_rush';
           run.gems.push({
@@ -5249,12 +5263,12 @@
         if (run.globalMagnetTimer > 0) run.globalMagnetTimer = Math.max(0, run.globalMagnetTimer - dt);
 
         run.powerupSpawnCd -= dt;
-        if (run.powerupSpawnCd <= 0 && run.powerups.length < 5) {
-          run.powerupSpawnCd = 14;
+        if (run.powerupSpawnCd <= 0 && run.powerups.length < 3) {
+          run.powerupSpawnCd = 26;
           const pa = Math.random() * Math.PI * 2;
           const pd = 260 + Math.random() * 240;
           const kind = ['bomb', 'magnet', 'overdrive'][Math.floor(Math.random() * 3)];
-          run.powerups.push({ x: p.x + Math.cos(pa) * pd, y: p.y + Math.sin(pa) * pd, kind, life: 28 });
+          run.powerups.push({ x: p.x + Math.cos(pa) * pd, y: p.y + Math.sin(pa) * pd, kind, life: 22 });
         }
 
         // Collect Golden Supply Chests (2 Instant Random Upgrades + 40 Gold + 10 Gems!)
@@ -5266,7 +5280,25 @@
             Sound.levelUp();
             const isReclaimChest = Boolean(run.isWarpReclaim || (Array.isArray(saveData.conqueredPlanets) && saveData.conqueredPlanets.includes(run.stage)));
             const chestGold = isReclaimChest ? 40 : 80;
-            const chestGems = isReclaimChest ? 2 : 15;
+            let chestGems = isReclaimChest ? 2 : 15;
+            let jackpotTag = '';
+            if (isReclaimChest) {
+              const rng = Math.random();
+              if (rng < 0.15) {
+                chestGems += 10;
+                jackpotTag = saveData.lang === 'ko' ? ' · 🎉 젬 잭팟 +10💎!' : ' · 🎉 GEM JACKPOT +10💎!';
+              } else if (rng < 0.55 && saveData.mining && saveData.mining.ores) {
+                const sec = Math.min(20, Math.max(1, Math.ceil((run.stage || 1) / 5)));
+                const icons = [];
+                for (let k = 0; k < 2; k++) {
+                  const oid = rollOreForSector(Math.min(20, sec + 1));
+                  saveData.mining.ores[oid] = (saveData.mining.ores[oid] || 0) + 1;
+                  const od = ORE_DEFS.find(x => x.id === oid);
+                  if (od) icons.push(od.icon);
+                }
+                jackpotTag = ` · ${icons.join('')}`;
+              }
+            }
             run.gold += chestGold;
             saveData.gems += chestGems;
             p.hp = Math.min(p.maxHp, p.hp + 35);
@@ -5274,7 +5306,7 @@
             writeSave();
             run.rings.push({ x: p.x, y: p.y, r: 15, maxR: 200, life: 0.4, maxLife: 0.4, color: '#fbbf24' });
             spawnParticles(p.x, p.y, '#fbbf24', 26, 200);
-            addFloatText(p.x, p.y - 38, `🧰 CHEST! +${chestGold}🪙 +${chestGems}💎`, '#fbbf24');
+            addFloatText(p.x, p.y - 38, `🧰 CHEST! +${chestGold}🪙 +${chestGems}💎${jackpotTag}`, '#fbbf24');
             run.chests.splice(i, 1);
             const availW = WEAPON_DEFS.filter(w => (run.weapons[w.id] || 0) < w.max);
             if (availW.length > 0) {
@@ -5380,12 +5412,16 @@
           if (Math.hypot(pu.x - p.x, pu.y - p.y) < p.r + 18) {
             if (pu.kind === 'bomb') {
               Sound.explode(true);
-              run.shake = 16;
-              run.empNovas.push({ x: p.x, y: p.y, maxR: Math.max(viewW, viewH) * 0.75, life: 0.55, maxLife: 0.55 });
+              run.shake = 14;
+              const bombR = 360;
+              const bombDmg = 180 + (run.stage || 1) * 22;
+              run.empNovas.push({ x: p.x, y: p.y, maxR: bombR, life: 0.45, maxLife: 0.45 });
               for (const en of run.enemies) {
-                if (!en.dead) damageEnemy(en, en.isBoss ? 220 : 9999);
+                if (!en.dead && Math.hypot(en.x - p.x, en.y - p.y) <= bombR + en.r) {
+                  damageEnemy(en, en.isBoss ? 180 : bombDmg);
+                }
               }
-              addFloatText(p.x, p.y - 36, '💣 NOVA BOMB!', '#fb7185'); showToast('💣 NOVA BOMB! ALL ENEMIES VAPORIZED!');
+              addFloatText(p.x, p.y - 36, '💣 NOVA BLAST!', '#fb7185'); showToast('💣 NOVA BLAST! (360m SHOCKWAVE)');
             } else if (pu.kind === 'magnet') {
               Sound.levelUp();
               run.globalMagnetTimer = 2.6;
@@ -7668,6 +7704,15 @@
       if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeCanvas);
       window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
+        if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+          const rModal = el('chestRouletteModal');
+          const rBtn = el('btnRouletteConfirm');
+          if (rModal && !rModal.classList.contains('hidden') && rBtn && !rBtn.disabled) {
+            e.preventDefault();
+            rBtn.click();
+            return;
+          }
+        }
         if (state === 'LEVELUP') {
           if ((e.key === '1' || e.code === 'Numpad1') && levelUpActions[0]) { e.preventDefault(); levelUpActions[0](); return; }
           if ((e.key === '2' || e.code === 'Numpad2') && levelUpActions[1]) { e.preventDefault(); levelUpActions[1](); return; }
