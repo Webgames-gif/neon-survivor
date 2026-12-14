@@ -103,22 +103,24 @@
   <!-- IN-GAME HUD -->
   <div id="hud" class="hidden pointer-events-none absolute inset-0 flex flex-col justify-between safe-inset sm:p-4 z-10">
     <!-- Top Section -->
-    <div class="flex flex-col gap-2 w-full max-w-4xl mx-auto">
-      <div class="flex items-center justify-between text-xs font-bold px-1">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded-md bg-purple-500/25 border border-purple-400/45 text-purple-200 font-black">STAGE <span id="hudStage">1</span></span>
-          <span class="px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-black">LV.<span id="hudLevel">1</span></span>
-          <span id="hudPlanetDist" class="hidden sm:inline-block px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold">🪐 0m</span>
-          <span id="hudSectorMod" class="hidden px-2 py-0.5 rounded-md bg-indigo-500/25 border border-indigo-400/45 text-indigo-200 font-bold">☄️ ASTEROID</span>
-          <span id="hudFever" class="hidden px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-500/30 to-rose-500/30 border border-amber-400/50 text-amber-300 font-black animate-pulse">🔥 FEVER x1.5</span>
-          <span id="hudOverdrive" class="hidden px-2 py-0.5 rounded-md bg-gradient-to-r from-yellow-400 to-orange-500 text-slate-950 font-black animate-pulse">⚡ OVERDRIVE 8.0s</span>
+    <div class="flex flex-col gap-1.5 w-full max-w-4xl mx-auto">
+      <div class="flex items-center justify-between gap-1 text-[10px] sm:text-xs font-bold px-1">
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0 whitespace-nowrap">
+          <span class="px-1.5 sm:px-2 py-0.5 rounded-md bg-purple-500/25 border border-purple-400/45 text-purple-200 font-black whitespace-nowrap">STG <span id="hudStage">1</span></span>
+          <span class="px-1.5 sm:px-2 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-black whitespace-nowrap">LV.<span id="hudLevel">1</span></span>
+          <span id="hudPlanetDist" class="hidden sm:inline-block px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold whitespace-nowrap">🪐 0m</span>
         </div>
-        <span id="hudTimer" class="font-display text-white text-sm sm:text-base font-black tracking-widest tabular-nums hud-pill px-3 py-0.5 rounded-full">00:00</span>
-        <div class="flex items-center gap-2.5 text-slate-200 bg-slate-900/75 px-2.5 py-1 rounded-lg border border-slate-700/60">
-          <span>💀 <span id="hudKills" class="tabular-nums">0</span></span>
-          <span class="text-amber-300">🪙 <span id="hudGold" class="tabular-nums">0</span></span>
-          <span class="text-cyan-300">💎 <span id="hudGems" class="tabular-nums">0</span></span>
+        <span id="hudTimer" class="font-display text-white text-xs sm:text-base font-black tracking-wider sm:tracking-widest tabular-nums hud-pill px-2.5 sm:px-3 py-0.5 rounded-full shrink-0 whitespace-nowrap">00:00</span>
+        <div class="flex items-center gap-1.5 sm:gap-2.5 text-slate-200 bg-slate-900/75 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg border border-slate-700/60 shrink-0 whitespace-nowrap">
+          <span>💀<span id="hudKills" class="tabular-nums">0</span></span>
+          <span class="text-amber-300">🪙<span id="hudGold" class="tabular-nums">0</span></span>
+          <span class="text-cyan-300">💎<span id="hudGems" class="tabular-nums">0</span></span>
         </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 px-1 text-[10px] sm:text-xs font-bold">
+        <span id="hudSectorMod" class="hidden px-2 py-0.5 rounded-md bg-indigo-500/25 border border-indigo-400/45 text-indigo-200 font-bold whitespace-nowrap">☄️ ASTEROID</span>
+        <span id="hudFever" class="hidden px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-500/30 to-rose-500/30 border border-amber-400/50 text-amber-300 font-black animate-pulse whitespace-nowrap">🔥 FEVER x1.5</span>
+        <span id="hudOverdrive" class="hidden px-2 py-0.5 rounded-md bg-gradient-to-r from-yellow-400 to-orange-500 text-slate-950 font-black animate-pulse whitespace-nowrap">⚡ OVERDRIVE 8.0s</span>
       </div>
 
       <!-- XP Bar -->
@@ -714,7 +716,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.47';
+      const GAME_VERSION = 'V1.1210.48';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
