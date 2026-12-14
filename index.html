@@ -714,7 +714,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.43';
+      const GAME_VERSION = 'V1.1210.44';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -5254,17 +5254,17 @@
           if (ch.life <= 0) { run.chests.splice(i, 1); continue; }
           if (Math.hypot(ch.x - p.x, ch.y - p.y) < p.r + 24) {
             Sound.levelUp();
-            run.gold += 40;
-            saveData.gems += 10;
-            writeSave();
-            run.rings.push({ x: p.x, y: p.y, r: 15, maxR: 200, life: 0.4, maxLife: 0.4, color: '#fbbf24' });
-            spawnParticles(p.x, p.y, '#fbbf24', 26, 200);
-            run.gold += 40;
-            saveData.gems += 5;
+            const isReclaimChest = Boolean(run.isWarpReclaim || (Array.isArray(saveData.conqueredPlanets) && saveData.conqueredPlanets.includes(run.stage)));
+            const chestGold = isReclaimChest ? 40 : 80;
+            const chestGems = isReclaimChest ? 2 : 15;
+            run.gold += chestGold;
+            saveData.gems += chestGems;
             p.hp = Math.min(p.maxHp, p.hp + 35);
             run.overdriveTimer = Math.max(run.overdriveTimer || 0, 5);
             writeSave();
-            addFloatText(p.x, p.y - 38, `🧰 CHEST! +80🪙 +15💎`, '#fbbf24');
+            run.rings.push({ x: p.x, y: p.y, r: 15, maxR: 200, life: 0.4, maxLife: 0.4, color: '#fbbf24' });
+            spawnParticles(p.x, p.y, '#fbbf24', 26, 200);
+            addFloatText(p.x, p.y - 38, `🧰 CHEST! +${chestGold}🪙 +${chestGems}💎`, '#fbbf24');
             run.chests.splice(i, 1);
             const availW = WEAPON_DEFS.filter(w => (run.weapons[w.id] || 0) < w.max);
             if (availW.length > 0) {
@@ -5272,8 +5272,10 @@
               const oldLv = run.weapons[pick.id] || 0;
               const newLv = oldLv + 1;
               run.weapons[pick.id] = newLv;
-              saveData.planetWeapons[pick.id] = newLv;
-              writeSave();
+              if (!isReclaimChest) {
+                saveData.planetWeapons[pick.id] = newLv;
+                writeSave();
+              }
               spawnFlyingShipPart(pick.id, pick.icon);
               updateHud();
               state = 'CHEST_ROULETTE';
@@ -5281,13 +5283,15 @@
                 state = 'PLAYING';
                 checkNewSynergies(false);
                 updateHud();
-                showToast(`🧰 +80🪙 +15💎 · ${pick.icon} ${pick.name} LV.${newLv}!`);
+                const scopeTag = isReclaimChest ? (saveData.lang === 'ko' ? ' (이번 판)' : ' (Run)') : '';
+                showToast(`🧰 +${chestGold}🪙 +${chestGems}💎 · ${pick.icon} ${pick.name} LV.${newLv}${scopeTag}!`);
               });
               return;
             } else {
-              saveData.gems += 10;
+              const extraGems = isReclaimChest ? 3 : 10;
+              saveData.gems += extraGems;
               writeSave();
-              showToast(`🧰 GOLDEN CHEST! +80 🪙, +25 💎 & 5s OVERDRIVE!`);
+              showToast(`🧰 GOLDEN CHEST! +${chestGold} 🪙, +${chestGems + extraGems} 💎 & 5s OVERDRIVE!`);
               updateHud();
             }
           }
