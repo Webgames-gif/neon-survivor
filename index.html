@@ -645,6 +645,8 @@
         </div>
       </div>
 
+      <div id="goRecommendBox" class="mb-3 text-left"></div>
+
       <div class="flex items-center gap-2 mb-3">
         <input id="goPilotName" type="text" maxlength="16" placeholder="Pilot ID (e.g. ACE)" class="flex-1 bg-slate-900/90 border border-cyan-500/40 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-cyan-300" />
         <button id="btnSubmitScore" class="px-3.5 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-purple-500 to-indigo-500 text-white neon-btn">
@@ -679,6 +681,14 @@
       </div>
     </div>
 
+    <!-- 7-DAY ATTENDANCE STREAK MODAL -->
+    <div id="attendanceModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+      <div class="glass-panel rounded-2xl w-full max-w-md p-4 sm:p-5 border border-amber-400/55 shadow-[0_0_40px_rgba(251,191,36,0.22)] relative max-h-full overflow-y-auto">
+        <button id="btnCloseAttendance" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-black flex items-center justify-center border border-slate-700">✕</button>
+        <div id="attendanceModalBody" class="space-y-3"></div>
+      </div>
+    </div>
+
   </section>
 
 
@@ -703,7 +713,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.39';
+      const GAME_VERSION = 'V1.1210.41';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -745,6 +755,7 @@
         totalPlayTime: 0,
         bestKills: 0,
         lastDaily: 0,
+        attendance: { streak: 0, lastClaimDate: '', brokenStreak: 0 },
         activeSkin: 'cyber',
         unlockedSkins: ['cyber'],
         upgrades: { might: 0, vitality: 0, magnet: 0, greed: 0, crit: 0, cooldown: 0 },
@@ -801,6 +812,50 @@
         return c;
       }
 
+      const ATTENDANCE_REWARDS = [
+        { day: 1, gold: 200, gems: 15, ore: null, oreQty: 0, weaponBonus: false },
+        { day: 2, gold: 300, gems: 20, ore: null, oreQty: 0, weaponBonus: false },
+        { day: 3, gold: 400, gems: 30, ore: 'iron', oreQty: 5, weaponBonus: false },
+        { day: 4, gold: 500, gems: 25, ore: null, oreQty: 0, weaponBonus: false },
+        { day: 5, gold: 600, gems: 35, ore: 'titanium', oreQty: 3, weaponBonus: false },
+        { day: 6, gold: 800, gems: 45, ore: null, oreQty: 0, weaponBonus: false },
+        { day: 7, gold: 1200, gems: 100, ore: null, oreQty: 0, weaponBonus: true }
+      ];
+
+      function getDateKeyOffset(daysOffset = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + daysOffset);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function ensureAttendanceState() {
+        if (!saveData.attendance || typeof saveData.attendance !== 'object') {
+          saveData.attendance = { streak: 0, lastClaimDate: '', brokenStreak: 0 };
+        }
+        const att = saveData.attendance;
+        att.streak = Math.max(0, Math.min(7, Number(att.streak) || 0));
+        att.brokenStreak = Math.max(0, Math.min(6, Number(att.brokenStreak) || 0));
+        att.lastClaimDate = typeof att.lastClaimDate === 'string' ? att.lastClaimDate : '';
+
+        const today = getDateKeyOffset(0);
+        const yesterday = getDateKeyOffset(-1);
+        let changed = false;
+
+        if (att.lastClaimDate === today) {
+          if (att.brokenStreak !== 0) { att.brokenStreak = 0; changed = true; }
+        } else if (att.lastClaimDate === yesterday) {
+          if (att.streak >= 7) { att.streak = 0; changed = true; }
+          if (att.brokenStreak !== 0) { att.brokenStreak = 0; changed = true; }
+        } else if (att.lastClaimDate) {
+          if (att.streak > 0) {
+            att.brokenStreak = Math.min(6, att.streak);
+            att.streak = 0;
+            changed = true;
+          }
+        }
+        return changed;
+      }
+
       function loadSave() {
         let prevSavedVer = '';
         let hadExistingSave = false;
@@ -821,7 +876,9 @@
               conqueredPlanets: Array.isArray(parsed.conqueredPlanets) ? parsed.conqueredPlanets : [],
               claimedMissions: Array.isArray(parsed.claimedMissions) ? parsed.claimedMissions : [],
             dailyQuests: (parsed.dailyQuests && typeof parsed.dailyQuests === 'object') ? { ...saveData.dailyQuests, ...parsed.dailyQuests, claimed: Array.isArray(parsed.dailyQuests.claimed) ? parsed.dailyQuests.claimed : [] } : saveData.dailyQuests,
+            attendance: (parsed.attendance && typeof parsed.attendance === 'object') ? { ...saveData.attendance, ...parsed.attendance } : saveData.attendance,
               dailyQuests: (parsed.dailyQuests && typeof parsed.dailyQuests === 'object') ? { ...saveData.dailyQuests, ...parsed.dailyQuests, claimed: Array.isArray(parsed.dailyQuests.claimed) ? parsed.dailyQuests.claimed : [] } : saveData.dailyQuests,
+              attendance: (parsed.attendance && typeof parsed.attendance === 'object') ? { ...saveData.attendance, ...parsed.attendance } : saveData.attendance,
               planetWeapons: { ...saveData.planetWeapons, ...(parsed.planetWeapons || {}) },
               mining: {
                 ...saveData.mining,
@@ -2405,10 +2462,24 @@
         el('vipBadge').classList.toggle('hidden', !saveData.vip);
 
         const now = Date.now();
-        const canDaily = now - saveData.lastDaily >= 12 * 3600 * 1000;
-        el('dailyStatusText').textContent = canDaily ? '+200🪙 / +15💎' : 'CLAIMED';
-        el('btnDailyBonus').disabled = !canDaily;
-        el('btnDailyBonus').classList.toggle('opacity-60', !canDaily);
+        if (ensureAttendanceState()) writeSave();
+        const att = saveData.attendance;
+        const todayKey = getDateKeyOffset(0);
+        const canDaily = att.lastClaimDate !== todayKey;
+        const nextDayIdx = canDaily ? Math.min(7, (att.streak % 7) + 1) : Math.max(1, att.streak);
+        const nextRew = ATTENDANCE_REWARDS[nextDayIdx - 1];
+        const isKoAtt = saveData.lang === 'ko';
+        if (el('dailyBtnLabel')) {
+          el('dailyBtnLabel').textContent = isKoAtt
+            ? `📅 7일 출석 (DAY ${nextDayIdx}/7)`
+            : `📅 7-DAY CHECK-IN (DAY ${nextDayIdx}/7)`;
+        }
+        el('dailyStatusText').textContent = canDaily
+          ? (isKoAtt ? `수령 가능: +${nextRew.gold}🪙 +${nextRew.gems}💎` : `READY: +${nextRew.gold}🪙 +${nextRew.gems}💎`)
+          : (isKoAtt ? `오늘 출석 완료 (${att.streak}/7)` : `CLAIMED TODAY (${att.streak}/7)`);
+        el('btnDailyBonus').disabled = false;
+        el('btnDailyBonus').classList.toggle('opacity-80', !canDaily);
+        el('btnDailyBonus').classList.toggle('border-amber-300', canDaily);
         if (el('inviteTitle') && el('inviteDesc')) {
           const isKoInv = saveData.lang === 'ko';
           const canShareReward = now - (saveData.lastShareReward || 0) >= 24 * 3600 * 1000;
@@ -4404,6 +4475,108 @@
         if (run.time > saveData.bestTime) saveData.bestTime = run.time;
         if (run.kills > saveData.bestKills) saveData.bestKills = run.kills;
         writeSave();
+        renderGameOverRecommendation();
+      }
+
+      function goToLobbyTab(tabName, subTab = null) {
+        claimRunGold(1);
+        run = null;
+        if (tabName === 'hangar' && subTab) hangarSubTab = subTab;
+        if (tabName === 'mining' && subTab) miningSubTab = subTab;
+        setOverlayState('LOBBY');
+        renderLobby();
+        const tabBtn = document.querySelector(`.lobby-tab[data-tab="${tabName}"]`);
+        if (tabBtn) tabBtn.click();
+        if (tabName === 'hangar' && typeof syncHangarSubTabUI === 'function') syncHangarSubTabUI();
+        if (tabName === 'mining' && typeof syncMiningSubTabUI === 'function') syncMiningSubTabUI();
+      }
+
+      function renderGameOverRecommendation() {
+        const box = el('goRecommendBox');
+        if (!box) return;
+        const isKo = saveData.lang === 'ko';
+        const effectiveGold = (saveData.gold || 0) + (run && !run.goldClaimed ? (run.gold || 0) : 0);
+        const stg = Math.max(0, Math.min(9, saveData.shipStage || 0));
+        const grd = Math.max(1, Math.min(10, saveData.shipGrade || 1));
+        const gradeCost = Math.round((10 + stg * 15) * (1 + (grd - 1) * 0.2));
+        const isMaxAll = (stg === 9 && grd === 10);
+        const needAdEvo = (grd === 10 && stg < 9);
+        const dqReady = getClaimableDailyCount();
+        const miningOk = isFeatureUnlocked('mining');
+        const hangarOk = isFeatureUnlocked('hangar');
+        const m = saveData.mining || { drillLv: 1 };
+        const drillLv = m.drillLv || 1;
+        const drillCost = Math.floor(400 * Math.pow(1.62, drillLv - 1));
+
+        if (needAdEvo) {
+          box.innerHTML = `
+            <div class="rounded-xl p-2.5 bg-gradient-to-r from-purple-500/20 to-pink-500/20 border border-purple-400/55 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-black text-purple-300 uppercase tracking-wider">${isKo ? '🎯 다음 성장 추천' : '🎯 NEXT UPGRADE'}</div>
+                <div class="text-xs font-extrabold text-white truncate">${isKo ? `기체 STG ${stg + 2}/10 진화 가능! (무료)` : `Ship STG ${stg + 2}/10 Evolution Ready!`}</div>
+              </div>
+              <button id="btnGoRecAction" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-gradient-to-r from-purple-400 to-pink-400 text-slate-950 neon-btn">${isKo ? '🚀 진화하기' : '🚀 EVOLVE'}</button>
+            </div>`;
+          el('btnGoRecAction').addEventListener('click', () => { Sound.init(); goToLobbyTab('hangar', 'fleet'); });
+          return;
+        }
+
+        if (!isMaxAll && (saveData.gems || 0) >= gradeCost) {
+          box.innerHTML = `
+            <div class="rounded-xl p-2.5 bg-gradient-to-r from-cyan-500/20 to-emerald-500/20 border border-cyan-400/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-black text-cyan-300 uppercase tracking-wider">${isKo ? '🎯 1클릭 즉시 강화' : '🎯 1-CLICK UPGRADE'}</div>
+                <div class="text-xs font-extrabold text-white truncate">${isKo ? `기체 등급업 (+4% ATK · +5 HP)` : `Ship Grade Up (+4% ATK · +5 HP)`}</div>
+              </div>
+              <button id="btnGoRecAction" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 neon-btn">💎 ${gradeCost}</button>
+            </div>`;
+          el('btnGoRecAction').addEventListener('click', () => {
+            Sound.init();
+            if ((saveData.gems || 0) < gradeCost) return;
+            saveData.gems -= gradeCost;
+            saveData.shipGrade = Math.min(10, grd + 1);
+            writeSave();
+            Sound.levelUp();
+            showToast(isKo ? `✨ 기체 ${saveData.shipGrade}/10등급 강화 완료! 바로 재출격하세요!` : `✨ Ship Grade ${saveData.shipGrade}/10 Upgraded!`);
+            renderGameOverRecommendation();
+          });
+          return;
+        }
+
+        if (hangarOk && dqReady > 0) {
+          box.innerHTML = `
+            <div class="rounded-xl p-2.5 bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-400/55 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-black text-amber-300 uppercase tracking-wider">${isKo ? '🎁 미수령 보상' : '🎁 UNCLAIMED REWARD'}</div>
+                <div class="text-xs font-extrabold text-white truncate">${isKo ? `일일 퀘스트 보상 ${dqReady}건 수령 가능!` : `${dqReady} Daily Quest Reward(s) Ready!`}</div>
+              </div>
+              <button id="btnGoRecAction" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 neon-btn">${isKo ? '🎁 받으러 가기' : '🎁 CLAIM'}</button>
+            </div>`;
+          el('btnGoRecAction').addEventListener('click', () => { Sound.init(); goToLobbyTab('hangar', 'world'); });
+          return;
+        }
+
+        if (miningOk && drillLv < 20 && effectiveGold >= drillCost) {
+          box.innerHTML = `
+            <div class="rounded-xl p-2.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-400/55 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-black text-emerald-300 uppercase tracking-wider">${isKo ? '🎯 다음 성장 추천' : '🎯 NEXT UPGRADE'}</div>
+                <div class="text-xs font-extrabold text-white truncate">${isKo ? `드릴 LV.${drillLv + 1} 강화 가능 (🪙${drillCost.toLocaleString()})` : `Drill LV.${drillLv + 1} Ready (🪙${drillCost.toLocaleString()})`}</div>
+              </div>
+              <button id="btnGoRecAction" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-black bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 neon-btn">${isKo ? '⛏️ 채굴장' : '⛏️ MINE'}</button>
+            </div>`;
+          el('btnGoRecAction').addEventListener('click', () => { Sound.init(); goToLobbyTab('mining', 'mine'); });
+          return;
+        }
+
+        const earlyDeath = run && run.stage === 1 && run.time < 45;
+        const tipText = earlyDeath
+          ? (isKo ? '💡 팁: 터치를 떼거나 스페이스로 대시(무적)를 쓰면 포위를 쉽게 탈출합니다!' : '💡 Tip: Release touch or press Space to Dash (invincible) out of swarms!')
+          : (isKo ? `💡 다음 기체 등급업까지 💎 ${saveData.gems || 0}/${gradeCost} (일일 퀘스트·보스로 💎 획득)` : `💡 Next Ship Grade: 💎 ${saveData.gems || 0}/${gradeCost} (Earn 💎 via Daily Quests & Bosses)`);
+        box.innerHTML = `
+          <div class="rounded-xl p-2.5 bg-slate-900/85 border border-slate-700/80 text-[11px] font-bold text-slate-300 leading-snug">
+            ${tipText}
+          </div>`;
       }
 
       function awardRunRpgExp() {
@@ -8121,14 +8294,144 @@
         renderLobby();
       });
 
+      function openAttendanceModal() {
+        ensureAttendanceState();
+        const modal = el('attendanceModal');
+        const body = el('attendanceModalBody');
+        if (!modal || !body) return;
+        const isKo = saveData.lang === 'ko';
+        const att = saveData.attendance;
+        const today = getDateKeyOffset(0);
+        const claimedToday = att.lastClaimDate === today;
+        const activeDay = claimedToday ? att.streak : Math.min(7, (att.streak % 7) + 1);
+
+        const formatRewardShort = (r) => {
+          const parts = [`+${r.gold}🪙`, `+${r.gems}💎`];
+          if (r.ore === 'iron') parts.push(`+${r.oreQty}🔩`);
+          if (r.ore === 'titanium') parts.push(`+${r.oreQty}🔷`);
+          if (r.weaponBonus) parts.push(isKo ? '+무기LV1' : '+WEP LV1');
+          return parts.join(' ');
+        };
+
+        const days1to6 = ATTENDANCE_REWARDS.slice(0, 6).map(r => {
+          const isDone = claimedToday ? (r.day <= att.streak) : (r.day <= att.streak);
+          const isTodayTarget = !claimedToday && r.day === activeDay;
+          return `
+            <div class="rounded-xl p-2 border text-center transition ${
+              isDone ? 'bg-emerald-500/15 border-emerald-400/50'
+              : isTodayTarget ? 'bg-amber-500/20 border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.25)]'
+              : 'bg-slate-900/80 border-slate-800 opacity-75'
+            }">
+              <div class="text-[10px] font-black ${isDone ? 'text-emerald-300' : isTodayTarget ? 'text-amber-200' : 'text-slate-400'}">
+                DAY ${r.day} ${isDone ? '✅' : isTodayTarget ? '✨' : ''}
+              </div>
+              <div class="text-[10px] font-bold text-white mt-1 leading-snug">${formatRewardShort(r)}</div>
+            </div>
+          `;
+        }).join('');
+
+        const d7 = ATTENDANCE_REWARDS[6];
+        const d7Done = claimedToday && att.streak >= 7;
+        const d7Target = !claimedToday && activeDay === 7;
+        const curRew = ATTENDANCE_REWARDS[activeDay - 1];
+
+        body.innerHTML = `
+          <div>
+            <div class="text-[10px] font-black uppercase tracking-widest text-amber-300">${isKo ? '📅 7일 연속 출석 체크' : '📅 7-DAY ATTENDANCE STREAK'}</div>
+            <h3 class="text-lg font-black text-white mt-0.5">${isKo ? `현재 연속 출석: ${att.streak}/7일` : `Current Streak: ${att.streak}/7 Days`}</h3>
+            <p class="text-[11px] text-slate-400">${isKo ? '매일 접속해 보상을 받고 7일차 대박 보상을 획득하세요!' : 'Check in daily to unlock the Day 7 Grand Reward!'}</p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">${days1to6}</div>
+          <div class="rounded-xl p-3 border text-center ${
+            d7Done ? 'bg-emerald-500/15 border-emerald-400/50'
+            : d7Target ? 'bg-gradient-to-r from-amber-500/25 via-orange-500/20 to-amber-500/25 border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.28)]'
+            : 'bg-gradient-to-r from-amber-500/10 to-purple-500/10 border-amber-400/35'
+          }">
+            <div class="text-[11px] font-black text-amber-300">👑 DAY 7 ${isKo ? '그랜드 보상' : 'GRAND REWARD'} ${d7Done ? '✅' : d7Target ? '✨' : ''}</div>
+            <div class="text-xs font-extrabold text-white mt-1">+${d7.gold.toLocaleString()}🪙 · +${d7.gems}💎 · ${isKo ? '랜덤 영구 무기 +1 LV' : 'Random Permanent Weapon +1 LV'}</div>
+          </div>
+          ${(!claimedToday && att.brokenStreak > 0) ? `
+            <button id="btnRecoverStreak" type="button" class="w-full py-2 rounded-xl text-[11px] font-black bg-purple-500/25 hover:bg-purple-500/35 text-purple-200 border border-purple-400/50 neon-btn">
+              ${isKo ? `📺 광고 보고 끊긴 ${att.brokenStreak}일 연속 기록 복구하기` : `📺 Watch Ad to Restore ${att.brokenStreak}-Day Streak`}
+            </button>
+          ` : ''}
+          <button id="btnClaimAttendance" type="button" class="w-full py-2.5 rounded-xl text-xs font-black neon-btn ${
+            claimedToday ? 'bg-slate-800 text-emerald-300 cursor-default' : 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-lg'
+          }" ${claimedToday ? 'disabled' : ''}>
+            ${claimedToday
+              ? (isKo ? '✅ 오늘 출석 보상 수령 완료 (내일 다시 받기)' : '✅ Claimed Today (Come Back Tomorrow)')
+              : (isKo ? `🎁 DAY ${activeDay} 보상 받기 (${formatRewardShort(curRew)})` : `🎁 CLAIM DAY ${activeDay} (${formatRewardShort(curRew)})`)}
+          </button>
+        `;
+
+        if (el('btnRecoverStreak')) {
+          el('btnRecoverStreak').addEventListener('click', () => {
+            Sound.init();
+            AdManager.showAd('rewarded', 'RESTORE STREAK', () => {
+              saveData.attendance.streak = saveData.attendance.brokenStreak;
+              saveData.attendance.brokenStreak = 0;
+              writeSave();
+              Sound.levelUp();
+              openAttendanceModal();
+              renderLobby();
+              showToast(isKo ? `✨ ${saveData.attendance.streak}일 연속 출석 기록이 복구되었습니다!` : `✨ ${saveData.attendance.streak}-Day Streak Restored!`);
+            });
+          });
+        }
+
+        if (!claimedToday && el('btnClaimAttendance')) {
+          el('btnClaimAttendance').addEventListener('click', () => {
+            Sound.init();
+            ensureAttendanceState();
+            if (saveData.attendance.lastClaimDate === getDateKeyOffset(0)) return;
+            const dayToClaim = Math.min(7, (saveData.attendance.streak % 7) + 1);
+            const rew = ATTENDANCE_REWARDS[dayToClaim - 1];
+            saveData.attendance.streak = dayToClaim;
+            saveData.attendance.lastClaimDate = getDateKeyOffset(0);
+            saveData.attendance.brokenStreak = 0;
+            saveData.lastDaily = Date.now();
+            saveData.gold += rew.gold;
+            saveData.gems += rew.gems;
+            if (rew.ore && saveData.mining && saveData.mining.ores) {
+              saveData.mining.ores[rew.ore] = (saveData.mining.ores[rew.ore] || 0) + rew.oreQty;
+            }
+            let extraMsg = '';
+            if (rew.weaponBonus) {
+              const upgradable = WEAPON_DEFS.filter(w => (saveData.planetWeapons[w.id] || 0) < w.max);
+              if (upgradable.length > 0) {
+                const picked = upgradable[Math.floor(Math.random() * upgradable.length)];
+                saveData.planetWeapons[picked.id] = (saveData.planetWeapons[picked.id] || 0) + 1;
+                extraMsg = ` · ${picked.icon} ${picked.name} LV.${saveData.planetWeapons[picked.id]}!`;
+              } else {
+                saveData.gems += 50;
+                extraMsg = ' · +50💎 (ALL MAX)';
+              }
+            }
+            writeSave();
+            Sound.levelUp();
+            openAttendanceModal();
+            renderLobby();
+            showToast(`🎁 DAY ${dayToClaim}: +${rew.gold}🪙 +${rew.gems}💎${extraMsg}`);
+          });
+        }
+
+        modal.classList.remove('hidden');
+      }
+
+      if (el('btnCloseAttendance')) {
+        el('btnCloseAttendance').addEventListener('click', () => {
+          el('attendanceModal').classList.add('hidden');
+        });
+      }
+      if (el('attendanceModal')) {
+        el('attendanceModal').addEventListener('click', (ev) => {
+          if (ev.target === el('attendanceModal')) el('attendanceModal').classList.add('hidden');
+        });
+      }
+
       el('btnDailyBonus').addEventListener('click', () => {
         Sound.init();
-        const now = Date.now();
-        if (now - saveData.lastDaily < 12 * 3600 * 1000) return;
-        saveData.lastDaily = now;
-        saveData.gold += 200; saveData.gems += 15;
-        writeSave(); Sound.levelUp(); renderLobby();
-        showToast('🎁 DAILY SUPPLY +200 🪙 & +15 💎 수령!');
+        openAttendanceModal();
       });
 
       if (el('btnBuyVip')) el('btnBuyVip').addEventListener('click', () => {
