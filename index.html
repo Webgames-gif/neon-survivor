@@ -714,7 +714,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.44';
+      const GAME_VERSION = 'V1.1210.45';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1699,7 +1699,7 @@
           timers: { pulse: 0, chain: 0, nova: 0, missile: 0, laser: 0, drone: 0, meteor: 0, frost: 0, vortex: 0 },
           orbitAngle: 0, droneAngle: 0,
           enemies: [], bullets: [], gems: [], particles: [], texts: [], bolts: [], rings: [], beams: [], zones: [],
-          flyParts: [], speedLines: [], attachedParts: [], meteors: [], empNovas: [], powerups: [], chests: [], enemyBullets: [], bossLasers: [], asteroids: [], hazards: [], stageMod: null, bossLocked: false, asteroidCd: 2, hazardCd: 5, overdriveTimer: 0, globalMagnetTimer: 0, powerupSpawnCd: 10, moveSpeedRatio: 0
+          flyParts: [], speedLines: [], attachedParts: [], meteors: [], empNovas: [], powerups: [], chests: [], enemyBullets: [], bossLasers: [], bossMeteors: [], asteroids: [], hazards: [], stageMod: null, bossLocked: false, asteroidCd: 2, hazardCd: 5, overdriveTimer: 0, globalMagnetTimer: 0, powerupSpawnCd: 10, moveSpeedRatio: 0
         };
       }
 
@@ -4803,6 +4803,7 @@
         run.stageMod = getStageModifierInfo(run.stage, isKoMod);
         run.asteroids = [];
         run.hazards = [];
+        run.bossMeteors = [];
         if (el('hudSectorMod')) {
           el('hudSectorMod').textContent = run.stageMod.label;
           el('hudSectorMod').classList.toggle('hidden', run.stageMod.id === 'clear');
@@ -5143,11 +5144,20 @@
           const bossNum = Math.max(1, Math.floor(run.time / 45), Math.floor(stg / 5));
           const bossScale = 1 + (stg - 1) * 0.16;
           const bossHp = Math.round((860 + mins * 260) * bossScale);
+          const BOSS_ARCHS = [
+            { arch: 0, title: 'OVERLORD', color: '#f43f5e' },
+            { arch: 1, title: 'STORM WEAVER', color: '#a855f7' },
+            { arch: 2, title: 'METEOR TITAN', color: '#f97316' },
+            { arch: 3, title: 'VOID CARRIER', color: '#818cf8' },
+            { arch: 4, title: 'FROST SENTINEL', color: '#38bdf8' }
+          ];
+          const existingBosses = run.enemies.filter(en => en.isBoss).length;
+          const archDef = BOSS_ARCHS[(Math.max(0, bossNum - 1) + existingBosses) % BOSS_ARCHS.length];
           run.enemies.push({
             x, y, r: 34, hp: bossHp, maxHp: bossHp,
             speed: Math.min(148, 86 + stg * 0.45 + mins * 2.5), dmg: Math.round((20 + mins * 2) * (1 + (stg - 1) * 0.045)),
-            color: '#f43f5e', shape: 'hex', isBoss: true,
-            name: `OVERLORD MK-${bossNum}`, lv: Math.max(1, bossNum * 5), flash: 0, slow: 0, atkCd: 3.2, atkCount: 0
+            color: archDef.color, shape: 'hex', isBoss: true, bossArch: archDef.arch,
+            name: `${archDef.title} MK-${bossNum}`, lv: Math.max(1, bossNum * 5), flash: 0, slow: 0, atkCd: 3.0, atkCount: 0
           });
           return;
         }
@@ -5300,6 +5310,17 @@
         // Update Enemy Projectiles
         for (let i = run.enemyBullets.length - 1; i >= 0; i--) {
           const eb = run.enemyBullets[i];
+          if (eb.homing && eb.life > 1.4) {
+            const ta = Math.atan2(p.y - eb.y, p.x - eb.x);
+            const spd = Math.hypot(eb.vx, eb.vy) || 170;
+            const curA = Math.atan2(eb.vy, eb.vx);
+            let diffA = ta - curA;
+            while (diffA > Math.PI) diffA -= Math.PI * 2;
+            while (diffA < -Math.PI) diffA += Math.PI * 2;
+            const nextA = curA + Math.max(-2.2 * dt, Math.min(2.2 * dt, diffA));
+            eb.vx = Math.cos(nextA) * spd;
+            eb.vy = Math.sin(nextA) * spd;
+          }
           eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.life -= dt;
           if (eb.life <= 0) { run.enemyBullets.splice(i, 1); continue; }
           if (Math.hypot(eb.x - p.x, eb.y - p.y) < p.r + eb.r && p.invuln <= 0) {
@@ -5329,6 +5350,26 @@
             }
           }
           if (bl.t >= bl.warnDur + 0.25) run.bossLasers.splice(i, 1);
+        }
+
+        // Update Boss Meteor Strike Zones
+        if (Array.isArray(run.bossMeteors)) {
+          for (let i = run.bossMeteors.length - 1; i >= 0; i--) {
+            const bm = run.bossMeteors[i];
+            bm.t += dt;
+            if (bm.t >= bm.warnDur) {
+              Sound.explode(false);
+              run.shake = Math.max(run.shake, 7);
+              run.rings.push({ x: bm.x, y: bm.y, r: 10, maxR: bm.r * 1.15, life: 0.3, maxLife: 0.3, color: '#f97316' });
+              spawnParticles(bm.x, bm.y, '#fb923c', 16, 180);
+              if (Math.hypot(p.x - bm.x, p.y - bm.y) < bm.r + p.r * 0.6 && p.invuln <= 0) {
+                p.hp -= bm.dmg; p.invuln = 0.45;
+                Sound.hit(); spawnParticles(p.x, p.y, '#f43f5e', 12, 160);
+                if (p.hp <= 0) { p.hp = 0; updateHud(); triggerGameOver(); return; }
+              }
+              run.bossMeteors.splice(i, 1);
+            }
+          }
         }
 
         // Collect Battlefield Power-Ups!
@@ -5924,40 +5965,134 @@
               }
             } else if (e.dashActive > 0) {
               e.dashActive -= dt;
-              const dSpd = e.speed * 3.6;
+              const dSpd = e.speed * (e.bossArch === 4 ? 4.1 : 3.6);
               e.x += Math.cos(e.dashAng || 0) * dSpd * dt;
               e.y += Math.sin(e.dashAng || 0) * dSpd * dt;
-              if (Math.random() < 0.7) spawnParticles(e.x, e.y, '#f43f5e', 2, 70);
+              if (Math.random() < 0.7) spawnParticles(e.x, e.y, e.color || '#f43f5e', 2, 70);
+              if (e.dashActive <= 0 && (e.dashCombo || 0) > 0) {
+                e.dashCombo--;
+                e.dashWarn = 0.45;
+                e.dashAng = Math.atan2(p.y - e.y, p.x - e.x);
+                addFloatText(e.x, e.y - e.r - 14, '❄️ DOUBLE DASH!', '#38bdf8');
+              }
             } else {
-              e.atkCd = (e.atkCd || 3.2) - dt;
+              e.atkCd = (e.atkCd || 3.0) - dt;
               if (e.atkCd <= 0) {
-                e.atkCd = 3.8;
+                e.atkCd = 3.5;
                 e.atkCount = (e.atkCount || 0) + 1;
                 const pat = e.atkCount % 3;
-                if (pat === 1) {
-                  // Pattern 1: Rotating Spiral Plasma Barrage (14 bullets)
-                  const nBullets = 14;
-                  const baseA = Math.atan2(p.y - e.y, p.x - e.x) + e.atkCount * 0.35;
-                  for (let k = 0; k < nBullets; k++) {
-                    const a = baseA + (k * Math.PI * 2) / nBullets;
-                    const bSpd = 195 + (k % 2) * 45;
-                    run.enemyBullets.push({
-                      x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd,
-                      r: 6, dmg: Math.max(8, e.dmg * 0.65), life: 3.6
+                const arch = e.bossArch || 0;
+                const baseA = Math.atan2(p.y - e.y, p.x - e.x);
+                const bCol = e.color || '#fb7185';
+                if (arch === 1) {
+                  // STORM WEAVER: Multi-Laser + Alternating Ring + Fan Dash
+                  if (pat === 1) {
+                    [-0.36, 0, 0.36].forEach(off => {
+                      run.bossLasers.push({ x1: e.x, y1: e.y, ang: baseA + off, t: 0, warnDur: 1.05, fired: false, dmg: e.dmg * 0.9, color: '#a855f7' });
                     });
+                    addFloatText(e.x, e.y - e.r - 14, '⚡ TRI-LASER!', '#c084fc');
+                  } else if (pat === 2) {
+                    for (let k = 0; k < 18; k++) {
+                      const a = baseA + (k * Math.PI * 2) / 18;
+                      const bSpd = k % 2 === 0 ? 235 : 165;
+                      run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 6, dmg: Math.max(8, e.dmg * 0.6), life: 3.6, color: '#c084fc' });
+                    }
+                    run.rings.push({ x: e.x, y: e.y, r: 14, maxR: 90, life: 0.28, maxLife: 0.28, color: '#a855f7' });
+                    Sound.shoot();
+                  } else {
+                    for (let k = -3; k <= 3; k++) {
+                      const a = baseA + k * 0.16;
+                      run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, r: 6, dmg: Math.max(8, e.dmg * 0.65), life: 3.2, color: '#e879f9' });
+                    }
+                    e.dashWarn = 0.7; e.dashAng = baseA;
+                    addFloatText(e.x, e.y - e.r - 14, '⚡ STORM CHARGE!', '#c084fc');
                   }
-                  run.rings.push({ x: e.x, y: e.y, r: 14, maxR: 85, life: 0.28, maxLife: 0.28, color: '#f43f5e' });
-                  Sound.shoot();
-                } else if (pat === 2) {
-                  // Pattern 2: Telegraph Red Warning Laser (1.0s warning -> Beam)
-                  const ang = Math.atan2(p.y - e.y, p.x - e.x);
-                  run.bossLasers.push({ x1: e.x, y1: e.y, ang, t: 0, warnDur: 1.0, fired: false, dmg: e.dmg });
+                } else if (arch === 2) {
+                  // METEOR TITAN: Meteor Bombardment + Fireball Ring + Heavy Dash
+                  if (pat === 1) {
+                    if (!Array.isArray(run.bossMeteors)) run.bossMeteors = [];
+                    for (let m = 0; m < 3; m++) {
+                      const ma = Math.random() * Math.PI * 2;
+                      const md = m === 0 ? 15 : (75 + Math.random() * 85);
+                      run.bossMeteors.push({ x: p.x + Math.cos(ma) * md, y: p.y + Math.sin(ma) * md, r: 54, t: 0, warnDur: 1.05 + m * 0.18, dmg: e.dmg * 1.1 });
+                    }
+                    addFloatText(e.x, e.y - e.r - 14, '☄️ METEOR RAIN!', '#fb923c');
+                  } else if (pat === 2) {
+                    for (let k = 0; k < 12; k++) {
+                      const a = baseA + (k * Math.PI * 2) / 12;
+                      run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 205, vy: Math.sin(a) * 205, r: 7.5, dmg: Math.max(9, e.dmg * 0.7), life: 3.8, color: '#fb923c' });
+                    }
+                    run.rings.push({ x: e.x, y: e.y, r: 16, maxR: 110, life: 0.32, maxLife: 0.32, color: '#f97316' });
+                    Sound.shoot();
+                  } else {
+                    e.dashWarn = 0.75; e.dashAng = baseA;
+                    addFloatText(e.x, e.y - e.r - 14, '🔥 TITAN SLAM!', '#fb923c');
+                  }
+                } else if (arch === 3) {
+                  // VOID CARRIER: Homing Missiles + Gravity Pull & Minions + Laser Burst
+                  if (pat === 1) {
+                    for (let k = 0; k < 6; k++) {
+                      const a = baseA + (k - 2.5) * 0.42;
+                      run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 175, vy: Math.sin(a) * 175, r: 6.5, dmg: Math.max(8, e.dmg * 0.6), life: 4.0, homing: true, color: '#a5b4fc' });
+                    }
+                    Sound.shoot();
+                    addFloatText(e.x, e.y - e.r - 14, '🟣 VOID SEEKERS!', '#a5b4fc');
+                  } else if (pat === 2) {
+                    for (let m = 0; m < 3; m++) spawnEnemy(false);
+                    const pullA = Math.atan2(e.y - p.y, e.x - p.x);
+                    p.x += Math.cos(pullA) * 42; p.y += Math.sin(pullA) * 42;
+                    run.rings.push({ x: p.x, y: p.y, r: 90, maxR: 16, life: 0.3, maxLife: 0.3, color: '#818cf8' });
+                    addFloatText(e.x, e.y - e.r - 14, '🕳️ GRAVITY SUMMON!', '#818cf8');
+                  } else {
+                    run.bossLasers.push({ x1: e.x, y1: e.y, ang: baseA, t: 0, warnDur: 0.95, fired: false, dmg: e.dmg, color: '#818cf8' });
+                    for (let k = 0; k < 8; k++) {
+                      const a = baseA + (k * Math.PI * 2) / 8;
+                      run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 195, vy: Math.sin(a) * 195, r: 6, dmg: Math.max(8, e.dmg * 0.6), life: 3.2, color: '#818cf8' });
+                    }
+                  }
+                } else if (arch === 4) {
+                  // FROST SENTINEL: Frost Fan + Double Dash + Frost Nova
+                  if (pat === 1) {
+                    for (let k = -4; k <= 4; k++) {
+                      const a = baseA + k * 0.14;
+                      run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 245, vy: Math.sin(a) * 245, r: 6, dmg: Math.max(8, e.dmg * 0.6), life: 3.2, color: '#67e8f9' });
+                    }
+                    Sound.shoot();
+                    addFloatText(e.x, e.y - e.r - 14, '❄️ FROST BARRAGE!', '#67e8f9');
+                  } else if (pat === 2) {
+                    e.dashWarn = 0.6; e.dashAng = baseA; e.dashCombo = 1;
+                    addFloatText(e.x, e.y - e.r - 14, '❄️ ICE BLITZ!', '#38bdf8');
+                  } else {
+                    for (let k = 0; k < 16; k++) {
+                      const a = baseA + (k * Math.PI * 2) / 16;
+                      run.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, r: 6.5, dmg: Math.max(8, e.dmg * 0.65), life: 3.5, color: '#38bdf8' });
+                    }
+                    run.rings.push({ x: e.x, y: e.y, r: 14, maxR: 95, life: 0.28, maxLife: 0.28, color: '#38bdf8' });
+                    Sound.shoot();
+                  }
                 } else {
-                  // Pattern 3: Telegraphed Boss Dash Charge + Summon 2 Escort Minions
-                  e.dashWarn = 0.75;
-                  e.dashAng = Math.atan2(p.y - e.y, p.x - e.x);
-                  for (let m = 0; m < 2; m++) spawnEnemy(false);
-                  addFloatText(e.x, e.y - e.r - 14, '⚠️ CHARGE!', '#fb7185');
+                  // OVERLORD (Balanced Classic): Spiral Barrage + Laser + Dash + Minions
+                  if (pat === 1) {
+                    const nBullets = 14;
+                    const rotA = baseA + e.atkCount * 0.35;
+                    for (let k = 0; k < nBullets; k++) {
+                      const a = rotA + (k * Math.PI * 2) / nBullets;
+                      const bSpd = 195 + (k % 2) * 45;
+                      run.enemyBullets.push({
+                        x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd,
+                        r: 6, dmg: Math.max(8, e.dmg * 0.65), life: 3.6, color: bCol
+                      });
+                    }
+                    run.rings.push({ x: e.x, y: e.y, r: 14, maxR: 85, life: 0.28, maxLife: 0.28, color: bCol });
+                    Sound.shoot();
+                  } else if (pat === 2) {
+                    run.bossLasers.push({ x1: e.x, y1: e.y, ang: baseA, t: 0, warnDur: 1.0, fired: false, dmg: e.dmg, color: bCol });
+                  } else {
+                    e.dashWarn = 0.75;
+                    e.dashAng = baseA;
+                    for (let m = 0; m < 2; m++) spawnEnemy(false);
+                    addFloatText(e.x, e.y - e.r - 14, '⚠️ CHARGE!', '#fb7185');
+                  }
                 }
               }
             }
@@ -7207,15 +7342,17 @@
         for (const bl of run.bossLasers) {
           const x2 = bl.x1 + Math.cos(bl.ang) * 720, y2 = bl.y1 + Math.sin(bl.ang) * 720;
           ctx.save();
+          const lCol = bl.color || '#f43f5e';
           if (!bl.fired) {
-            ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+            ctx.strokeStyle = lCol;
+            ctx.globalAlpha = 0.75;
             ctx.lineWidth = 2.5;
             ctx.setLineDash([12, 8]);
             ctx.beginPath(); ctx.moveTo(bl.x1, bl.y1); ctx.lineTo(x2, y2); ctx.stroke();
             ctx.setLineDash([]);
           } else {
-            ctx.shadowColor = '#f43f5e'; ctx.shadowBlur = 20;
-            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 18;
+            ctx.shadowColor = lCol; ctx.shadowBlur = 20;
+            ctx.strokeStyle = lCol; ctx.lineWidth = 18;
             ctx.beginPath(); ctx.moveTo(bl.x1, bl.y1); ctx.lineTo(x2, y2); ctx.stroke();
             ctx.strokeStyle = '#fff1f2'; ctx.lineWidth = 6;
             ctx.stroke();
@@ -7223,11 +7360,27 @@
           ctx.restore();
         }
 
-        // Enemy Bullets (Crimson-Orange Glowing Orbs)
+        // Boss Meteor Strike Telegraph Zones
+        if (Array.isArray(run.bossMeteors)) {
+          for (const bm of run.bossMeteors) {
+            const prog = Math.min(1, bm.t / Math.max(0.1, bm.warnDur));
+            ctx.save();
+            ctx.strokeStyle = '#fb923c';
+            ctx.lineWidth = 2.5;
+            ctx.fillStyle = 'rgba(249, 115, 22, 0.16)';
+            ctx.beginPath(); ctx.arc(bm.x, bm.y, bm.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.32)';
+            ctx.beginPath(); ctx.arc(bm.x, bm.y, bm.r * prog, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Enemy Bullets (Themed Glowing Orbs)
         for (const eb of run.enemyBullets) {
+          const bCol = eb.color || '#fb7185';
           ctx.save();
-          ctx.shadowColor = '#f43f5e'; ctx.shadowBlur = 10;
-          ctx.fillStyle = '#fb7185';
+          ctx.shadowColor = bCol; ctx.shadowBlur = 10;
+          ctx.fillStyle = bCol;
           ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#fff1f2';
           ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.r * 0.45, 0, Math.PI * 2); ctx.fill();
