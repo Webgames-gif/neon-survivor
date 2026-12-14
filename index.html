@@ -484,6 +484,7 @@
         <span id="pModalMyScore" class="font-black text-cyan-300 tabular-nums">-</span>
       </div>
       <div id="pModalPerk" class="text-[10px] text-emerald-300 font-bold text-center"></div>
+      <div id="pModalModBadge" class="text-[10px] font-black text-center px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/35 text-indigo-200"></div>
       <div class="grid grid-cols-2 gap-2">
         <button id="btnPModalEnter" type="button" class="w-full py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 neon-btn">🏰 ENTER PLANET</button>
         <button id="btnPModalWarp" type="button" class="w-full py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-cyan-400 via-sky-400 to-purple-500 text-slate-950 neon-btn">🚀 WARP &amp; LAUNCH</button>
@@ -681,6 +682,14 @@
       </div>
     </div>
 
+    <!-- 7-DAY ATTENDANCE STREAK MODAL -->
+    <div id="attendanceModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+      <div class="glass-panel rounded-2xl w-full max-w-md p-4 sm:p-5 border border-amber-400/55 shadow-[0_0_40px_rgba(251,191,36,0.22)] relative max-h-full overflow-y-auto">
+        <button id="btnCloseAttendance" type="button" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-black flex items-center justify-center border border-slate-700">✕</button>
+        <div id="attendanceModalBody" class="space-y-3"></div>
+      </div>
+    </div>
+
   </section>
 
 
@@ -705,7 +714,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.40';
+      const GAME_VERSION = 'V1.1210.43';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -747,6 +756,7 @@
         totalPlayTime: 0,
         bestKills: 0,
         lastDaily: 0,
+        attendance: { streak: 0, lastClaimDate: '', brokenStreak: 0 },
         activeSkin: 'cyber',
         unlockedSkins: ['cyber'],
         upgrades: { might: 0, vitality: 0, magnet: 0, greed: 0, crit: 0, cooldown: 0 },
@@ -803,6 +813,50 @@
         return c;
       }
 
+      const ATTENDANCE_REWARDS = [
+        { day: 1, gold: 200, gems: 15, ore: null, oreQty: 0, weaponBonus: false },
+        { day: 2, gold: 300, gems: 20, ore: null, oreQty: 0, weaponBonus: false },
+        { day: 3, gold: 400, gems: 30, ore: 'iron', oreQty: 5, weaponBonus: false },
+        { day: 4, gold: 500, gems: 25, ore: null, oreQty: 0, weaponBonus: false },
+        { day: 5, gold: 600, gems: 35, ore: 'titanium', oreQty: 3, weaponBonus: false },
+        { day: 6, gold: 800, gems: 45, ore: null, oreQty: 0, weaponBonus: false },
+        { day: 7, gold: 1200, gems: 100, ore: null, oreQty: 0, weaponBonus: true }
+      ];
+
+      function getDateKeyOffset(daysOffset = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + daysOffset);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function ensureAttendanceState() {
+        if (!saveData.attendance || typeof saveData.attendance !== 'object') {
+          saveData.attendance = { streak: 0, lastClaimDate: '', brokenStreak: 0 };
+        }
+        const att = saveData.attendance;
+        att.streak = Math.max(0, Math.min(7, Number(att.streak) || 0));
+        att.brokenStreak = Math.max(0, Math.min(6, Number(att.brokenStreak) || 0));
+        att.lastClaimDate = typeof att.lastClaimDate === 'string' ? att.lastClaimDate : '';
+
+        const today = getDateKeyOffset(0);
+        const yesterday = getDateKeyOffset(-1);
+        let changed = false;
+
+        if (att.lastClaimDate === today) {
+          if (att.brokenStreak !== 0) { att.brokenStreak = 0; changed = true; }
+        } else if (att.lastClaimDate === yesterday) {
+          if (att.streak >= 7) { att.streak = 0; changed = true; }
+          if (att.brokenStreak !== 0) { att.brokenStreak = 0; changed = true; }
+        } else if (att.lastClaimDate) {
+          if (att.streak > 0) {
+            att.brokenStreak = Math.min(6, att.streak);
+            att.streak = 0;
+            changed = true;
+          }
+        }
+        return changed;
+      }
+
       function loadSave() {
         let prevSavedVer = '';
         let hadExistingSave = false;
@@ -823,7 +877,9 @@
               conqueredPlanets: Array.isArray(parsed.conqueredPlanets) ? parsed.conqueredPlanets : [],
               claimedMissions: Array.isArray(parsed.claimedMissions) ? parsed.claimedMissions : [],
             dailyQuests: (parsed.dailyQuests && typeof parsed.dailyQuests === 'object') ? { ...saveData.dailyQuests, ...parsed.dailyQuests, claimed: Array.isArray(parsed.dailyQuests.claimed) ? parsed.dailyQuests.claimed : [] } : saveData.dailyQuests,
+            attendance: (parsed.attendance && typeof parsed.attendance === 'object') ? { ...saveData.attendance, ...parsed.attendance } : saveData.attendance,
               dailyQuests: (parsed.dailyQuests && typeof parsed.dailyQuests === 'object') ? { ...saveData.dailyQuests, ...parsed.dailyQuests, claimed: Array.isArray(parsed.dailyQuests.claimed) ? parsed.dailyQuests.claimed : [] } : saveData.dailyQuests,
+              attendance: (parsed.attendance && typeof parsed.attendance === 'object') ? { ...saveData.attendance, ...parsed.attendance } : saveData.attendance,
               planetWeapons: { ...saveData.planetWeapons, ...(parsed.planetWeapons || {}) },
               mining: {
                 ...saveData.mining,
@@ -1360,8 +1416,8 @@
 
       function resizeCanvas() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
-        viewW = window.innerWidth;
-        viewH = window.innerHeight;
+        viewW = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 360);
+        viewH = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 640);
         canvas.width = Math.floor(viewW * dpr);
         canvas.height = Math.floor(viewH * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2407,10 +2463,24 @@
         el('vipBadge').classList.toggle('hidden', !saveData.vip);
 
         const now = Date.now();
-        const canDaily = now - saveData.lastDaily >= 12 * 3600 * 1000;
-        el('dailyStatusText').textContent = canDaily ? '+200🪙 / +15💎' : 'CLAIMED';
-        el('btnDailyBonus').disabled = !canDaily;
-        el('btnDailyBonus').classList.toggle('opacity-60', !canDaily);
+        if (ensureAttendanceState()) writeSave();
+        const att = saveData.attendance;
+        const todayKey = getDateKeyOffset(0);
+        const canDaily = att.lastClaimDate !== todayKey;
+        const nextDayIdx = canDaily ? Math.min(7, (att.streak % 7) + 1) : Math.max(1, att.streak);
+        const nextRew = ATTENDANCE_REWARDS[nextDayIdx - 1];
+        const isKoAtt = saveData.lang === 'ko';
+        if (el('dailyBtnLabel')) {
+          el('dailyBtnLabel').textContent = isKoAtt
+            ? `📅 7일 출석 (DAY ${nextDayIdx}/7)`
+            : `📅 7-DAY CHECK-IN (DAY ${nextDayIdx}/7)`;
+        }
+        el('dailyStatusText').textContent = canDaily
+          ? (isKoAtt ? `수령 가능: +${nextRew.gold}🪙 +${nextRew.gems}💎` : `READY: +${nextRew.gold}🪙 +${nextRew.gems}💎`)
+          : (isKoAtt ? `오늘 출석 완료 (${att.streak}/7)` : `CLAIMED TODAY (${att.streak}/7)`);
+        el('btnDailyBonus').disabled = false;
+        el('btnDailyBonus').classList.toggle('opacity-80', !canDaily);
+        el('btnDailyBonus').classList.toggle('border-amber-300', canDaily);
         if (el('inviteTitle') && el('inviteDesc')) {
           const isKoInv = saveData.lang === 'ko';
           const canShareReward = now - (saveData.lastShareReward || 0) >= 24 * 3600 * 1000;
@@ -3326,7 +3396,10 @@
       function setOverlayState(newState) {
         state = newState;
         if (newState !== 'PLAYING' && el('stage1GuidePill')) el('stage1GuidePill').classList.add('hidden');
-        if (state === 'PLAYING') PortalSDK.gameplayStart();
+        if (state === 'PLAYING') {
+          PortalSDK.gameplayStart();
+          resizeCanvas();
+        }
         else PortalSDK.gameplayStop();
         if (state === 'LOBBY') {
           document.documentElement.style.overflowY = 'auto';
@@ -4672,6 +4745,22 @@
         return PLANET_THUMB_CACHE[pl.id];
       }
       let stageBannerTimer = null;
+      function getStageModifierInfo(stage, isKo = false) {
+        if (stage <= 1) return { id: 'clear', label: isKo ? '🌌 표준 성역' : '🌌 DEEP SECTOR' };
+        if (stage >= 10 && stage % 10 === 0) {
+          return { id: 'twin_boss', label: isKo ? '👹 쌍둥이 보스 (+15💎)' : '👹 TWIN BOSS (+15💎)' };
+        }
+        const rot = [
+          { id: 'gold_rush', label: isKo ? '💰 황금 보물 러시 (+50%🪙)' : '💰 GOLD RUSH (+50%🪙)' },
+          { id: 'ion', label: isKo ? '⚡ 이온 폭풍 (공속+40%)' : '⚡ ION STORM (+40% SPD)' },
+          { id: 'asteroid', label: isKo ? '☄️ 운석 폭풍 지대' : '☄️ ASTEROID STORM' },
+          { id: 'convoy', label: isKo ? '🛸 보물 수송선 (+10💎)' : '🛸 TREASURE CONVOY (+10💎)' },
+          { id: 'gravity', label: isKo ? '🕳️ 중력 이상 지대' : '🕳️ GRAVITY ANOMALY' },
+          { id: 'clear', label: isKo ? '🌌 표준 성역' : '🌌 DEEP SECTOR' }
+        ];
+        return rot[(stage - 2) % rot.length];
+      }
+
       function spawnNextPlanet() {
         if (!run) return;
         const p = run.player;
@@ -4710,15 +4799,8 @@
             planetGuard: true
           });
         }
-        // Random Stage Environment Modifier!
-        const mods = [
-          { id: 'asteroid', label: '☄️ ASTEROID BELT' },
-          { id: 'ion', label: '⚡ ION STORM (+40% SPD/ATK)' },
-          { id: 'convoy', label: '🛸 TREASURE CONVOY' },
-          { id: 'gravity', label: '🕳️ GRAVITY ANOMALY' },
-          { id: 'clear', label: '🌌 DEEP SECTOR' }
-        ];
-        run.stageMod = run.stage === 1 ? mods[4] : mods[Math.floor(Math.random() * 4)];
+        const isKoMod = saveData.lang === 'ko';
+        run.stageMod = getStageModifierInfo(run.stage, isKoMod);
         run.asteroids = [];
         run.hazards = [];
         if (el('hudSectorMod')) {
@@ -4733,9 +4815,9 @@
             speed: 118, dmg: 8, color: '#fbbf24', shape: 'hex', tier: 2,
             lv: run.stage * 3, isBoss: false, isTreasure: true, flash: 0, slow: 0, planetGuard: true
           });
-          showToast('🛸 TREASURE CONVOY SPOTTED! HUNT IT FOR +10 💎!');
-        } else if (run.stage > 1) {
-          showToast(`SECTOR MOD: ${run.stageMod.label}`);
+          showToast(isKoMod ? '🛸 보물 수송선 출현! 격파 시 +10 💎!' : '🛸 TREASURE CONVOY SPOTTED! HUNT IT FOR +10 💎!');
+        } else if (run.stage > 1 && run.stageMod.id !== 'clear') {
+          showToast(isKoMod ? `특수 환경: ${run.stageMod.label}` : `SECTOR MOD: ${run.stageMod.label}`);
         }
 
         // Every 5th Stage = 1 Boss Arena Lock! (Otherwise 10% chance of 1 Boss Ambush on Stage 2+)
@@ -4743,6 +4825,9 @@
         run.bossLocked = (run.stage % 5 === 0);
         if (run.bossLocked) {
           spawnEnemy(true);
+          if (run.stageMod && run.stageMod.id === 'twin_boss') {
+            spawnEnemy(true);
+          }
           el('bossWarning').classList.remove('hidden');
           setTimeout(() => el('bossWarning').classList.add('hidden'), 2600);
           showToast(`🔒 STAGE ${run.stage} BOSS ARENA! DEFEAT BOSS TO UNLOCK WARP!`);
@@ -5015,12 +5100,13 @@
             const kind = ['bomb', 'magnet', 'overdrive'][Math.floor(Math.random() * 3)];
             run.powerups.push({ x: e.x, y: e.y, kind, life: 25 });
           }
+          const isGoldRush = run.stageMod && run.stageMod.id === 'gold_rush';
           run.gems.push({
             x: e.x, y: e.y,
             xp: e.isBoss ? 28 : e.tier === 2 ? 4 : 1,
-            gold: e.isBoss ? 50 : Math.random() < 0.24 ? 2 : 0,
+            gold: e.isBoss ? (isGoldRush ? 75 : 50) : (isGoldRush ? (Math.random() < 0.55 ? 3 : 1) : (Math.random() < 0.24 ? 2 : 0)),
             heal: e.tier === 2 && Math.random() < 0.15 ? 15 : 0,
-            isGold: e.isBoss || Math.random() < 0.18
+            isGold: e.isBoss || isGoldRush || Math.random() < 0.18
           });
           if (e.isTreasure) {
             run.gold += 35; saveData.gems += 10; writeSave();
@@ -5030,7 +5116,8 @@
           if (e.isBoss) {
             run.shake = 15;
             run.chests.push({ x: e.x, y: e.y, life: 45 });
-            if (run.bossLocked) {
+            const otherBossAlive = run.enemies.some(other => other !== e && other.isBoss && !other.dead && other.hp > 0);
+            if (run.bossLocked && !otherBossAlive) {
               run.bossLocked = false;
               showToast('🟢 WARP UNLOCKED! HEAD TO THE PLANET!');
             }
@@ -5380,6 +5467,10 @@
               setOverlayState('LOBBY');
               renderLobby();
               return;
+            }
+            if (run.stageMod && run.stageMod.id === 'twin_boss') {
+              saveData.gems = (saveData.gems || 0) + 15;
+              showToast(saveData.lang === 'ko' ? '👹 쌍둥이 보스 격파 보너스 +15 💎!' : '👹 Twin Boss Clear Bonus +15 💎!');
             }
             run.lastClearedStage = cleared;
             run.stage++; saveData.lastStage = run.stage; writeSave();
@@ -6525,6 +6616,9 @@
       }
 
       function render() {
+        if (!canvas.width || !canvas.height || !viewW || !viewH) resizeCanvas();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalAlpha = 1;
         ctx.fillStyle = '#050711';
         ctx.fillRect(0, 0, viewW, viewH);
 
@@ -7277,7 +7371,7 @@
             ctx.strokeStyle = col;
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.roundRect(lx - tw / 2, ly - 10, tw, 20, 6);
+            if (ctx.roundRect) ctx.roundRect(lx - tw / 2, ly - 10, tw, 20, 6); else ctx.rect(lx - tw / 2, ly - 10, tw, 20);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = '#ffffff';
@@ -7393,13 +7487,21 @@
         mctx.beginPath(); mctx.arc(cx, cy, 3.5, 0, Math.PI * 2); mctx.fill();
       }
 
+      let _loopErrLogged = false;
       function loop(ts) {
-        const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
-        lastTs = ts;
-        if (state === 'PLAYING' && run) updateGame(dt);
-        if (state === 'PLANETBASE') renderPlanetBaseScene(pbSceneStage, ts * 0.001);
-        render();
         rafId = requestAnimationFrame(loop);
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000 || 0.016));
+        lastTs = ts;
+        try {
+          if (state === 'PLAYING' && run) updateGame(dt);
+          if (state === 'PLANETBASE') renderPlanetBaseScene(pbSceneStage, ts * 0.001);
+          render();
+        } catch (err) {
+          if (!_loopErrLogged) {
+            _loopErrLogged = true;
+            console.error('[NEON SURVIVOR] Loop error:', err);
+          }
+        }
       }
 
       // ==========================================
@@ -7970,6 +8072,11 @@
             ? (isKo ? `🚀 STG ${pl.id} 워프 출격` : `🚀 WARP STG ${pl.id}`)
             : (isKo ? '🔒 이전 행성 클리어' : '🔒 Clear Prev First');
         }
+        if (el('pModalModBadge')) {
+          const modInfo = getStageModifierInfo(pl.id, isKo);
+          el('pModalModBadge').textContent = isKo ? `환경: ${modInfo.label}` : `Sector: ${modInfo.label}`;
+          el('pModalModBadge').classList.toggle('hidden', modInfo.id === 'clear');
+        }
         if (el('planetInfoModal')) el('planetInfoModal').classList.remove('hidden');
       }
 
@@ -7978,7 +8085,7 @@
           showToast(saveData.lang === 'ko' ? '🔒 클리어하지 못한 행성은 들어갈 수 없습니다.' : '🔒 You must clear this planet first.');
           return;
         }
-        const pl = PLANET_DEFS[(planetId - 1) % PLANET_DEFS.length] || { name: `Planet ${planetId}` };
+        const pl = PLANET_THEMES[(planetId - 1) % PLANET_THEMES.length] || { name: `Planet ${planetId}` };
         const baseWeps = { pulse: 1, ...(saveData.planetWeapons || {}) };
         window._pbLobbyVisitPlanetId = planetId;
         run = {
@@ -8225,14 +8332,144 @@
         renderLobby();
       });
 
+      function openAttendanceModal() {
+        ensureAttendanceState();
+        const modal = el('attendanceModal');
+        const body = el('attendanceModalBody');
+        if (!modal || !body) return;
+        const isKo = saveData.lang === 'ko';
+        const att = saveData.attendance;
+        const today = getDateKeyOffset(0);
+        const claimedToday = att.lastClaimDate === today;
+        const activeDay = claimedToday ? att.streak : Math.min(7, (att.streak % 7) + 1);
+
+        const formatRewardShort = (r) => {
+          const parts = [`+${r.gold}🪙`, `+${r.gems}💎`];
+          if (r.ore === 'iron') parts.push(`+${r.oreQty}🔩`);
+          if (r.ore === 'titanium') parts.push(`+${r.oreQty}🔷`);
+          if (r.weaponBonus) parts.push(isKo ? '+무기LV1' : '+WEP LV1');
+          return parts.join(' ');
+        };
+
+        const days1to6 = ATTENDANCE_REWARDS.slice(0, 6).map(r => {
+          const isDone = claimedToday ? (r.day <= att.streak) : (r.day <= att.streak);
+          const isTodayTarget = !claimedToday && r.day === activeDay;
+          return `
+            <div class="rounded-xl p-2 border text-center transition ${
+              isDone ? 'bg-emerald-500/15 border-emerald-400/50'
+              : isTodayTarget ? 'bg-amber-500/20 border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.25)]'
+              : 'bg-slate-900/80 border-slate-800 opacity-75'
+            }">
+              <div class="text-[10px] font-black ${isDone ? 'text-emerald-300' : isTodayTarget ? 'text-amber-200' : 'text-slate-400'}">
+                DAY ${r.day} ${isDone ? '✅' : isTodayTarget ? '✨' : ''}
+              </div>
+              <div class="text-[10px] font-bold text-white mt-1 leading-snug">${formatRewardShort(r)}</div>
+            </div>
+          `;
+        }).join('');
+
+        const d7 = ATTENDANCE_REWARDS[6];
+        const d7Done = claimedToday && att.streak >= 7;
+        const d7Target = !claimedToday && activeDay === 7;
+        const curRew = ATTENDANCE_REWARDS[activeDay - 1];
+
+        body.innerHTML = `
+          <div>
+            <div class="text-[10px] font-black uppercase tracking-widest text-amber-300">${isKo ? '📅 7일 연속 출석 체크' : '📅 7-DAY ATTENDANCE STREAK'}</div>
+            <h3 class="text-lg font-black text-white mt-0.5">${isKo ? `현재 연속 출석: ${att.streak}/7일` : `Current Streak: ${att.streak}/7 Days`}</h3>
+            <p class="text-[11px] text-slate-400">${isKo ? '매일 접속해 보상을 받고 7일차 대박 보상을 획득하세요!' : 'Check in daily to unlock the Day 7 Grand Reward!'}</p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">${days1to6}</div>
+          <div class="rounded-xl p-3 border text-center ${
+            d7Done ? 'bg-emerald-500/15 border-emerald-400/50'
+            : d7Target ? 'bg-gradient-to-r from-amber-500/25 via-orange-500/20 to-amber-500/25 border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.28)]'
+            : 'bg-gradient-to-r from-amber-500/10 to-purple-500/10 border-amber-400/35'
+          }">
+            <div class="text-[11px] font-black text-amber-300">👑 DAY 7 ${isKo ? '그랜드 보상' : 'GRAND REWARD'} ${d7Done ? '✅' : d7Target ? '✨' : ''}</div>
+            <div class="text-xs font-extrabold text-white mt-1">+${d7.gold.toLocaleString()}🪙 · +${d7.gems}💎 · ${isKo ? '랜덤 영구 무기 +1 LV' : 'Random Permanent Weapon +1 LV'}</div>
+          </div>
+          ${(!claimedToday && att.brokenStreak > 0) ? `
+            <button id="btnRecoverStreak" type="button" class="w-full py-2 rounded-xl text-[11px] font-black bg-purple-500/25 hover:bg-purple-500/35 text-purple-200 border border-purple-400/50 neon-btn">
+              ${isKo ? `📺 광고 보고 끊긴 ${att.brokenStreak}일 연속 기록 복구하기` : `📺 Watch Ad to Restore ${att.brokenStreak}-Day Streak`}
+            </button>
+          ` : ''}
+          <button id="btnClaimAttendance" type="button" class="w-full py-2.5 rounded-xl text-xs font-black neon-btn ${
+            claimedToday ? 'bg-slate-800 text-emerald-300 cursor-default' : 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-lg'
+          }" ${claimedToday ? 'disabled' : ''}>
+            ${claimedToday
+              ? (isKo ? '✅ 오늘 출석 보상 수령 완료 (내일 다시 받기)' : '✅ Claimed Today (Come Back Tomorrow)')
+              : (isKo ? `🎁 DAY ${activeDay} 보상 받기 (${formatRewardShort(curRew)})` : `🎁 CLAIM DAY ${activeDay} (${formatRewardShort(curRew)})`)}
+          </button>
+        `;
+
+        if (el('btnRecoverStreak')) {
+          el('btnRecoverStreak').addEventListener('click', () => {
+            Sound.init();
+            AdManager.showAd('rewarded', 'RESTORE STREAK', () => {
+              saveData.attendance.streak = saveData.attendance.brokenStreak;
+              saveData.attendance.brokenStreak = 0;
+              writeSave();
+              Sound.levelUp();
+              openAttendanceModal();
+              renderLobby();
+              showToast(isKo ? `✨ ${saveData.attendance.streak}일 연속 출석 기록이 복구되었습니다!` : `✨ ${saveData.attendance.streak}-Day Streak Restored!`);
+            });
+          });
+        }
+
+        if (!claimedToday && el('btnClaimAttendance')) {
+          el('btnClaimAttendance').addEventListener('click', () => {
+            Sound.init();
+            ensureAttendanceState();
+            if (saveData.attendance.lastClaimDate === getDateKeyOffset(0)) return;
+            const dayToClaim = Math.min(7, (saveData.attendance.streak % 7) + 1);
+            const rew = ATTENDANCE_REWARDS[dayToClaim - 1];
+            saveData.attendance.streak = dayToClaim;
+            saveData.attendance.lastClaimDate = getDateKeyOffset(0);
+            saveData.attendance.brokenStreak = 0;
+            saveData.lastDaily = Date.now();
+            saveData.gold += rew.gold;
+            saveData.gems += rew.gems;
+            if (rew.ore && saveData.mining && saveData.mining.ores) {
+              saveData.mining.ores[rew.ore] = (saveData.mining.ores[rew.ore] || 0) + rew.oreQty;
+            }
+            let extraMsg = '';
+            if (rew.weaponBonus) {
+              const upgradable = WEAPON_DEFS.filter(w => (saveData.planetWeapons[w.id] || 0) < w.max);
+              if (upgradable.length > 0) {
+                const picked = upgradable[Math.floor(Math.random() * upgradable.length)];
+                saveData.planetWeapons[picked.id] = (saveData.planetWeapons[picked.id] || 0) + 1;
+                extraMsg = ` · ${picked.icon} ${picked.name} LV.${saveData.planetWeapons[picked.id]}!`;
+              } else {
+                saveData.gems += 50;
+                extraMsg = ' · +50💎 (ALL MAX)';
+              }
+            }
+            writeSave();
+            Sound.levelUp();
+            openAttendanceModal();
+            renderLobby();
+            showToast(`🎁 DAY ${dayToClaim}: +${rew.gold}🪙 +${rew.gems}💎${extraMsg}`);
+          });
+        }
+
+        modal.classList.remove('hidden');
+      }
+
+      if (el('btnCloseAttendance')) {
+        el('btnCloseAttendance').addEventListener('click', () => {
+          el('attendanceModal').classList.add('hidden');
+        });
+      }
+      if (el('attendanceModal')) {
+        el('attendanceModal').addEventListener('click', (ev) => {
+          if (ev.target === el('attendanceModal')) el('attendanceModal').classList.add('hidden');
+        });
+      }
+
       el('btnDailyBonus').addEventListener('click', () => {
         Sound.init();
-        const now = Date.now();
-        if (now - saveData.lastDaily < 12 * 3600 * 1000) return;
-        saveData.lastDaily = now;
-        saveData.gold += 200; saveData.gems += 15;
-        writeSave(); Sound.levelUp(); renderLobby();
-        showToast('🎁 DAILY SUPPLY +200 🪙 & +15 💎 수령!');
+        openAttendanceModal();
       });
 
       if (el('btnBuyVip')) el('btnBuyVip').addEventListener('click', () => {
