@@ -714,7 +714,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.46';
+      const GAME_VERSION = 'V1.1210.47';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -5308,33 +5308,42 @@
             spawnParticles(p.x, p.y, '#fbbf24', 26, 200);
             addFloatText(p.x, p.y - 38, `🧰 CHEST! +${chestGold}🪙 +${chestGems}💎${jackpotTag}`, '#fbbf24');
             run.chests.splice(i, 1);
-            const availW = WEAPON_DEFS.filter(w => (run.weapons[w.id] || 0) < w.max);
-            if (availW.length > 0) {
-              const pick = availW[Math.floor(Math.random() * availW.length)];
-              const oldLv = run.weapons[pick.id] || 0;
-              const newLv = oldLv + 1;
-              run.weapons[pick.id] = newLv;
-              if (!isReclaimChest) {
-                saveData.planetWeapons[pick.id] = newLv;
+            if (isReclaimChest) {
+              if (!jackpotTag && saveData.mining && saveData.mining.ores) {
+                const sec = Math.min(20, Math.max(1, Math.ceil((run.stage || 1) / 5)));
+                const oid = rollOreForSector(sec);
+                saveData.mining.ores[oid] = (saveData.mining.ores[oid] || 0) + 2;
+                const od = ORE_DEFS.find(x => x.id === oid);
+                jackpotTag = od ? ` · ${od.icon}x2` : '';
                 writeSave();
               }
-              spawnFlyingShipPart(pick.id, pick.icon);
+              showToast(`🧰 +${chestGold}🪙 +${chestGems}💎${jackpotTag} · 5s OVERDRIVE!`);
               updateHud();
-              state = 'CHEST_ROULETTE';
-              spinWeaponRoulette(pick, oldLv, newLv, p.might || 1, () => {
-                state = 'PLAYING';
-                checkNewSynergies(false);
-                updateHud();
-                const scopeTag = isReclaimChest ? (saveData.lang === 'ko' ? ' (이번 판)' : ' (Run)') : '';
-                showToast(`🧰 +${chestGold}🪙 +${chestGems}💎 · ${pick.icon} ${pick.name} LV.${newLv}${scopeTag}!`);
-              });
-              return;
             } else {
-              const extraGems = isReclaimChest ? 3 : 10;
-              saveData.gems += extraGems;
-              writeSave();
-              showToast(`🧰 GOLDEN CHEST! +${chestGold} 🪙, +${chestGems + extraGems} 💎 & 5s OVERDRIVE!`);
-              updateHud();
+              const availW = WEAPON_DEFS.filter(w => (run.weapons[w.id] || 0) < w.max);
+              if (availW.length > 0) {
+                const pick = availW[Math.floor(Math.random() * availW.length)];
+                const oldLv = run.weapons[pick.id] || 0;
+                const newLv = oldLv + 1;
+                run.weapons[pick.id] = newLv;
+                saveData.planetWeapons[pick.id] = newLv;
+                writeSave();
+                spawnFlyingShipPart(pick.id, pick.icon);
+                updateHud();
+                state = 'CHEST_ROULETTE';
+                spinWeaponRoulette(pick, oldLv, newLv, p.might || 1, () => {
+                  state = 'PLAYING';
+                  checkNewSynergies(false);
+                  updateHud();
+                  showToast(`🧰 +${chestGold}🪙 +${chestGems}💎 · ${pick.icon} ${pick.name} LV.${newLv}!`);
+                });
+                return;
+              } else {
+                saveData.gems += 10;
+                writeSave();
+                showToast(`🧰 GOLDEN CHEST! +${chestGold} 🪙, +${chestGems + 10} 💎 & 5s OVERDRIVE!`);
+                updateHud();
+              }
             }
           }
         }
@@ -7705,8 +7714,8 @@
       window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
         if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
-          const rModal = el('chestRouletteModal');
-          const rBtn = el('btnRouletteConfirm');
+          const rModal = el('weaponWheelModal');
+          const rBtn = el('btnWheelConfirm');
           if (rModal && !rModal.classList.contains('hidden') && rBtn && !rBtn.disabled) {
             e.preventDefault();
             rBtn.click();
