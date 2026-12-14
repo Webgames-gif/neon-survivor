@@ -363,6 +363,17 @@
           <div id="weaponCodexGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4"></div>
         </div>
         <div id="hangarSubWorld" class="hidden">
+          <!-- Daily Quests (00:00 Local Reset) -->
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 id="dailyQuestHeading" class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">📅 DAILY QUESTS (00:00 RESET)</h2>
+            <div class="flex items-center gap-1.5">
+              <span id="dailyQuestResetTimer" class="text-[9px] font-bold text-slate-400 tabular-nums"></span>
+              <span id="dailyQuestBadge" class="text-[10px] font-black text-cyan-300">0/3</span>
+            </div>
+          </div>
+          <div id="dailyQuestList" class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mb-2"></div>
+          <div id="dailyQuestAllBonusRow" class="mb-3"></div>
+
           <!-- Missions -->
           <div class="flex items-center justify-between mb-1.5">
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🎯 MISSIONS & REWARDS</h2>
@@ -692,7 +703,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.36';
+      const GAME_VERSION = 'V1.1210.39';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -727,6 +738,7 @@
         totalKills: 0,
         bossKills: 0,
         claimedMissions: [],
+        dailyQuests: { date: '', kills: 0, bosses: 0, mines: 0, claimed: [], bonusClaimed: false },
         savedRun: null,
         planetWeapons: { pulse: 1, orbit: 0, chain: 0, nova: 0, missile: 0, laser: 0, drone: 0, meteor: 0, frost: 0, vortex: 0 },
         bestTime: 0,
@@ -756,6 +768,39 @@
         adStats: { network: 'monetag', pubId: '12461359', rewardedCount: 0, interstitialCount: 0, runsSinceAd: 0 }
       };
 
+      function getTodayDateKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function ensureDailyQuestState() {
+        const today = getTodayDateKey();
+        const dq = saveData.dailyQuests;
+        if (!dq || typeof dq !== 'object' || dq.date !== today) {
+          saveData.dailyQuests = { date: today, kills: 0, bosses: 0, mines: 0, claimed: [], bonusClaimed: false };
+          return true;
+        }
+        if (!Array.isArray(dq.claimed)) dq.claimed = [];
+        dq.kills = Math.max(0, Number(dq.kills) || 0);
+        dq.bosses = Math.max(0, Number(dq.bosses) || 0);
+        dq.mines = Math.max(0, Number(dq.mines) || 0);
+        dq.bonusClaimed = !!dq.bonusClaimed;
+        return false;
+      }
+
+      function getClaimableDailyCount() {
+        ensureDailyQuestState();
+        const dq = saveData.dailyQuests;
+        const goals = [
+          { id: 'dq_kills', cur: dq.kills || 0, target: 250 },
+          { id: 'dq_boss', cur: dq.bosses || 0, target: 1 },
+          { id: 'dq_mine', cur: dq.mines || 0, target: 1 }
+        ];
+        let c = goals.filter(g => !dq.claimed.includes(g.id) && g.cur >= g.target).length;
+        if (dq.claimed.length >= 3 && !dq.bonusClaimed) c++;
+        return c;
+      }
+
       function loadSave() {
         let prevSavedVer = '';
         let hadExistingSave = false;
@@ -775,6 +820,8 @@
               userScores: Array.isArray(parsed.userScores) ? parsed.userScores : [],
               conqueredPlanets: Array.isArray(parsed.conqueredPlanets) ? parsed.conqueredPlanets : [],
               claimedMissions: Array.isArray(parsed.claimedMissions) ? parsed.claimedMissions : [],
+            dailyQuests: (parsed.dailyQuests && typeof parsed.dailyQuests === 'object') ? { ...saveData.dailyQuests, ...parsed.dailyQuests, claimed: Array.isArray(parsed.dailyQuests.claimed) ? parsed.dailyQuests.claimed : [] } : saveData.dailyQuests,
+              dailyQuests: (parsed.dailyQuests && typeof parsed.dailyQuests === 'object') ? { ...saveData.dailyQuests, ...parsed.dailyQuests, claimed: Array.isArray(parsed.dailyQuests.claimed) ? parsed.dailyQuests.claimed : [] } : saveData.dailyQuests,
               planetWeapons: { ...saveData.planetWeapons, ...(parsed.planetWeapons || {}) },
               mining: {
                 ...saveData.mining,
@@ -831,6 +878,7 @@
           saveData.version = GAME_VERSION;
           changed = true;
         }
+        if (ensureDailyQuestState()) changed = true;
         if (!saveData.userUid) {
           saveData.userUid = (typeof crypto !== 'undefined' && crypto.randomUUID)
             ? crypto.randomUUID()
@@ -1010,6 +1058,7 @@
           if (saveData.pilotLocked && saveData.pilotName) {
             registerUsedPilotId(saveData.pilotName);
           }
+          ensureDailyQuestState();
           writeSave();
           renderLobby();
           showToast(`${d.restoreSuccessMsg} (${saveData.pilotName})`);
@@ -1337,6 +1386,46 @@
         { id: 'speed', name: 'Thruster Boost', icon: '👟', max: 4, desc: '+12% Move Speed & faster Dash' },
         { id: 'regen', name: 'Nano Repair', icon: '💚', max: 4, desc: 'HULL HP +25 및 초당 체력 회복 증가' }
       ];
+
+      const SYNERGY_DEFS = [
+        { id: 'hyperPulse', icon: '🔥', nameKo: '하이퍼 개틀링', nameEn: 'Hyper Gatling', req: { w: 'pulse', wLv: 3, p: 'haste', pLv: 2 }, wId: 'pulse' },
+        { id: 'teslaStorm', icon: '⚡', nameKo: '테슬라 스톰', nameEn: 'Tesla Storm', req: { w: 'chain', wLv: 3, w2: 'orbit', w2Lv: 3 }, wId: 'chain' },
+        { id: 'starfall', icon: '☄️', nameKo: '스타폴 포격', nameEn: 'Starfall Barrage', req: { w: 'meteor', wLv: 3, w2: 'missile', w2Lv: 3 }, wId: 'meteor' },
+        { id: 'absoluteZero', icon: '❄️', nameKo: '앱솔루트 제로', nameEn: 'Absolute Zero', req: { w: 'frost', wLv: 3, w2: 'vortex', w2Lv: 3 }, wId: 'frost' },
+        { id: 'solarFlare', icon: '💥', nameKo: '솔라 플레어', nameEn: 'Solar Flare', req: { w: 'nova', wLv: 3, p: 'regen', pLv: 2 }, wId: 'nova' }
+      ];
+
+      function getActiveSynergies(r = run) {
+        const res = {};
+        if (!r || !r.weapons || !r.passives) return res;
+        SYNERGY_DEFS.forEach(s => {
+          const rq = s.req;
+          const okW = (r.weapons[rq.w] || 0) >= rq.wLv;
+          const ok2 = rq.p ? ((r.passives[rq.p] || 0) >= rq.pLv) : ((r.weapons[rq.w2] || 0) >= rq.w2Lv);
+          res[s.id] = okW && ok2;
+        });
+        return res;
+      }
+
+      function checkNewSynergies(silent = false) {
+        if (!run) return;
+        if (!run.synergies) run.synergies = {};
+        const active = getActiveSynergies(run);
+        const isKo = saveData.lang === 'ko';
+        SYNERGY_DEFS.forEach(s => {
+          if (active[s.id] && !run.synergies[s.id]) {
+            run.synergies[s.id] = true;
+            if (!silent) {
+              if (typeof Sound !== 'undefined' && Sound.levelUp) Sound.levelUp();
+              if (run.player && run.rings) {
+                run.rings.push({ x: run.player.x, y: run.player.y, r: 16, maxR: 260, life: 0.55, maxLife: 0.55, color: '#fbbf24' });
+                spawnParticles(run.player.x, run.player.y, '#fbbf24', 20, 220);
+              }
+              showToast(isKo ? `🌟 시너지 각성: ${s.icon} ${s.nameKo}!` : `🌟 SYNERGY AWAKENED: ${s.icon} ${s.nameEn}!`);
+            }
+          }
+        });
+      }
 
       const UPGRADES = [
         ...WEAPON_DEFS.map(w => ({ ...w, type: 'weapon' })),
@@ -2628,8 +2717,102 @@
           el('arsenalStats').textContent = `LV.${totalWepCur}/${totalWepMax} (${totalPct}%)`;
         }
 
-        // Missions & Rewards (Localized)
+        // Daily Quests (Localized, Resets 00:00 Local)
         const isKoLang = saveData.lang === 'ko';
+        if (ensureDailyQuestState()) writeSave();
+        const dqState = saveData.dailyQuests;
+        const dqNow = new Date();
+        const dqNextMid = new Date(dqNow.getFullYear(), dqNow.getMonth(), dqNow.getDate() + 1, 0, 0, 0, 0);
+        const dqSecLeft = Math.max(0, Math.floor((dqNextMid.getTime() - dqNow.getTime()) / 1000));
+        const dqHrs = Math.floor(dqSecLeft / 3600);
+        const dqMins = Math.floor((dqSecLeft % 3600) / 60);
+        if (el('dailyQuestHeading')) el('dailyQuestHeading').textContent = isKoLang ? '📅 일일 퀘스트 (매일 00:00 초기화)' : '📅 DAILY QUESTS (00:00 RESET)';
+        if (el('dailyQuestResetTimer')) el('dailyQuestResetTimer').textContent = `⏱️ ${dqHrs}h ${String(dqMins).padStart(2, '0')}m`;
+
+        const DAILY_QUESTS = [
+          { id: 'dq_kills', icon: '💥', title: isKoLang ? '일일 소탕' : 'Daily Sweep', desc: isKoLang ? '적 250기 처치' : '250 Kills Today', cur: dqState.kills || 0, target: 250, gold: 120, gems: 12, iron: 0 },
+          { id: 'dq_boss', icon: '👹', title: isKoLang ? '일일 보스전' : 'Daily Boss', desc: isKoLang ? '보스 1기 격파' : '1 Boss Today', cur: dqState.bosses || 0, target: 1, gold: 200, gems: 20, iron: 0 },
+          { id: 'dq_mine', icon: '⛏️', title: isKoLang ? '일일 채굴' : 'Daily Mining', desc: isKoLang ? '채굴/시추 1회' : 'Collect/Drill 1x', cur: dqState.mines || 0, target: 1, gold: 100, gems: 10, iron: 3 }
+        ];
+        const dqList = el('dailyQuestList');
+        if (dqList) {
+          dqList.innerHTML = '';
+          let dqDone = 0;
+          DAILY_QUESTS.forEach(q => {
+            const claimed = dqState.claimed.includes(q.id);
+            const ready = !claimed && q.cur >= q.target;
+            if (claimed) dqDone++;
+            const rewardStr = q.iron > 0 ? `+${q.gold}🪙 +${q.gems}💎 +${q.iron}🔩` : `+${q.gold}🪙 +${q.gems}💎`;
+            const pct = Math.min(100, Math.floor((q.cur / q.target) * 100));
+            const card = document.createElement('div');
+            card.className = `card-premium rounded-lg p-2 flex flex-col justify-between gap-1.5 ${ready ? 'border-cyan-400/70 bg-cyan-950/25' : ''}`;
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-1.5">
+                <div class="min-w-0">
+                  <div class="text-[11px] font-extrabold text-white truncate">${q.icon} ${q.title}</div>
+                  <div class="text-[10px] text-slate-400">${q.desc} (${Math.min(q.cur, q.target)}/${q.target})</div>
+                </div>
+                <button class="shrink-0 px-2 py-1 rounded text-[10px] font-black ${
+                  claimed ? 'bg-slate-800 text-emerald-400'
+                    : ready ? 'bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 neon-btn'
+                    : 'bg-slate-800 text-slate-400'
+                }">${claimed ? (isKoLang ? '완료' : 'DONE') : ready ? (isKoLang ? '수령' : 'CLAIM') : `${pct}%`}</button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex-1 h-1 bg-slate-900 rounded-full overflow-hidden">
+                  <div class="h-full ${claimed ? 'bg-emerald-400' : 'bg-cyan-400'}" style="width:${pct}%"></div>
+                </div>
+                <span class="text-[9px] font-bold text-amber-300 shrink-0">${rewardStr}</span>
+              </div>
+            `;
+            const btn = card.querySelector('button');
+            if (ready) {
+              btn.addEventListener('click', () => {
+                Sound.init();
+                ensureDailyQuestState();
+                if (!saveData.dailyQuests.claimed.includes(q.id)) {
+                  saveData.dailyQuests.claimed.push(q.id);
+                  saveData.gold += q.gold;
+                  saveData.gems += q.gems;
+                  if (q.iron > 0 && saveData.mining && saveData.mining.ores) {
+                    saveData.mining.ores.iron = (saveData.mining.ores.iron || 0) + q.iron;
+                  }
+                  writeSave();
+                  Sound.levelUp();
+                  renderLobby();
+                  showToast(`${q.icon} ${q.title}: ${rewardStr}!`);
+                }
+              });
+            }
+            dqList.appendChild(card);
+          });
+          if (el('dailyQuestBadge')) el('dailyQuestBadge').textContent = `${dqDone}/${DAILY_QUESTS.length}`;
+          const bonusRow = el('dailyQuestAllBonusRow');
+          if (bonusRow) {
+            if (dqDone >= DAILY_QUESTS.length && !dqState.bonusClaimed) {
+              bonusRow.innerHTML = `<button id="btnClaimDailyBonus" class="w-full py-1.5 px-3 rounded-lg text-[11px] font-black bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 neon-btn shadow-lg shadow-amber-500/20">${isKoLang ? '🎁 일일 올클리어 보너스 수령 (+150🪙 +25💎)' : '🎁 CLAIM DAILY ALL-CLEAR BONUS (+150🪙 +25💎)'}</button>`;
+              el('btnClaimDailyBonus').addEventListener('click', () => {
+                Sound.init();
+                ensureDailyQuestState();
+                if (saveData.dailyQuests.claimed.length >= 3 && !saveData.dailyQuests.bonusClaimed) {
+                  saveData.dailyQuests.bonusClaimed = true;
+                  saveData.gold += 150;
+                  saveData.gems += 25;
+                  writeSave();
+                  Sound.levelUp();
+                  renderLobby();
+                  showToast(isKoLang ? '🎁 일일 올클리어 보너스: +150🪙 & +25💎!' : '🎁 Daily All-Clear Bonus: +150🪙 & +25💎!');
+                }
+              });
+            } else if (dqState.bonusClaimed) {
+              bonusRow.innerHTML = `<div class="text-center py-1 px-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-extrabold text-emerald-300">${isKoLang ? '✅ 오늘의 일일 올클리어 보너스 수령 완료 (+150🪙 +25💎)' : '✅ Daily All-Clear Bonus Claimed (+150🪙 +25💎)'}</div>`;
+            } else {
+              bonusRow.innerHTML = `<div class="text-center py-1 px-2 rounded-lg bg-slate-900/70 border border-slate-800 text-[10px] font-bold text-slate-400">${isKoLang ? '🎁 3개 일일 퀘스트 모두 완료 시 추가 보너스: +150🪙 +25💎' : '🎁 Complete all 3 daily quests for bonus: +150🪙 +25💎'}</div>`;
+            }
+          }
+        }
+
+        // Missions & Rewards (Localized)
         const MISSIONS = [
           { id: 'k100', title: isKoLang ? '첫 조우' : 'First Contact', desc: isKoLang ? '총 적 100기 처치' : '100 Total Kills', cur: () => saveData.totalKills || 0, target: 100, gold: 100, gems: 10 },
           { id: 'p3', title: isKoLang ? '행성 개척자' : 'Planet Hopper', desc: isKoLang ? '행성 3개 정복' : 'Conquer 3 Planets', cur: () => saveData.conqueredPlanets.length, target: 3, gold: 150, gems: 15 },
@@ -3061,15 +3244,27 @@
 
         const dock = el('hudWeaponDock');
         dock.innerHTML = '';
+        const synMap = getActiveSynergies(run);
         WEAPON_DEFS.forEach(w => {
           const lv = run.weapons[w.id];
           if (lv > 0) {
             const badge = document.createElement('div');
-            badge.className = 'flex items-center gap-1 bg-slate-900/90 border border-cyan-500/35 px-2 py-0.5 rounded-lg text-[11px] font-bold shrink-0';
             const isEvo = lv >= w.max;
-            badge.className = `flex items-center gap-1 bg-slate-900/90 border ${isEvo ? 'border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.45)]' : 'border-cyan-500/35'} px-2 py-0.5 rounded-lg text-[11px] font-bold shrink-0`;
-            badge.innerHTML = `<span>${w.icon}</span><span class="${isEvo ? 'text-amber-300 font-black' : 'text-cyan-300'}">${isEvo ? '★EVO' : 'Lv' + lv}</span>`;
+            const hasSyn = SYNERGY_DEFS.some(s => synMap[s.id] && (s.req.w === w.id || s.req.w2 === w.id));
+            badge.className = `flex items-center gap-1 bg-slate-900/90 border ${
+              hasSyn ? 'border-amber-300 bg-gradient-to-r from-amber-500/20 to-fuchsia-500/20 shadow-[0_0_10px_rgba(251,191,36,0.45)]'
+              : isEvo ? 'border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.45)]' : 'border-cyan-500/35'
+            } px-2 py-0.5 rounded-lg text-[11px] font-bold shrink-0`;
+            badge.innerHTML = `<span>${w.icon}</span><span class="${hasSyn || isEvo ? 'text-amber-300 font-black' : 'text-cyan-300'}">${hasSyn ? '🌟' : ''}${isEvo ? '★EVO' : 'Lv' + lv}</span>`;
             dock.appendChild(badge);
+          }
+        });
+        SYNERGY_DEFS.forEach(s => {
+          if (synMap[s.id]) {
+            const sb = document.createElement('div');
+            sb.className = 'flex items-center gap-0.5 bg-amber-500/20 border border-amber-300/70 px-1.5 py-0.5 rounded-lg text-[10px] font-black text-amber-200 shrink-0';
+            sb.textContent = `${s.icon}★`;
+            dock.appendChild(sb);
           }
         });
 
@@ -3156,6 +3351,7 @@
         Sound.init();
         run = createNewRun(); window._pendingWarpLaunch = null;
         spawnNextPlanet();
+        checkNewSynergies(true);
         setOverlayState('PLAYING');
         updateHud();
         Sound.dash();
@@ -3188,8 +3384,11 @@
           const cur = u.type === 'weapon' ? run.weapons[u.id] : run.passives[u.id];
           const isNew = cur === 0;
           const isWeapon = u.type === 'weapon';
+          const isKoLvl = saveData.lang === 'ko';
+          const synMatch = SYNERGY_DEFS.find(s => (u.type === 'passive' && s.req.p === u.id) || (u.type === 'weapon' && (s.req.w === u.id || s.req.w2 === u.id)));
+          const synHint = synMatch ? `<div class="mt-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-[10px] font-black text-amber-200">🌟 ${isKoLvl ? synMatch.nameKo : synMatch.nameEn}</div>` : '';
           const btn = document.createElement('button');
-          btn.className = `card-premium hover:bg-slate-800/90 border ${isNew ? 'border-amber-400/60' : 'border-cyan-400/35'} hover:border-cyan-300 rounded-xl p-3.5 text-left flex flex-col justify-between neon-btn`;
+          btn.className = `card-premium hover:bg-slate-800/90 border ${synMatch ? 'border-amber-400/55' : (isNew ? 'border-amber-400/60' : 'border-cyan-400/35')} hover:border-cyan-300 rounded-xl p-3.5 text-left flex flex-col justify-between neon-btn`;
           btn.innerHTML = `
             <div>
               <div class="flex items-center justify-between mb-2">
@@ -3201,6 +3400,7 @@
               <div class="text-[10px] font-bold uppercase tracking-wider ${isWeapon ? 'text-purple-300' : 'text-emerald-300'} mb-0.5">${isWeapon ? 'WEAPON' : 'PASSIVE'}</div>
               <div class="text-sm font-black text-white mb-1">${u.name}</div>
               <p class="text-xs text-slate-300 leading-relaxed">${u.desc}</p>
+              ${synHint}
             </div>
             <div class="mt-3 flex items-center justify-between text-[11px] font-bold text-cyan-300">
               <span>EQUIP →</span>
@@ -3234,6 +3434,7 @@
                 run.player.regen += 0.85;
               }
             }
+            checkNewSynergies(false);
             setOverlayState('PLAYING');
             updateHud();
           };
@@ -4694,7 +4895,12 @@
           e.dead = true;
           run.kills++;
           saveData.totalKills = (saveData.totalKills || 0) + 1;
-          if (e.isBoss) saveData.bossKills = (saveData.bossKills || 0) + 1;
+          ensureDailyQuestState();
+          saveData.dailyQuests.kills = (saveData.dailyQuests.kills || 0) + 1;
+          if (e.isBoss) {
+            saveData.bossKills = (saveData.bossKills || 0) + 1;
+            saveData.dailyQuests.bosses = (saveData.dailyQuests.bosses || 0) + 1;
+          }
           run.combo++;
           run.comboTimer = 2.6;
           Sound.explode(e.isBoss);
@@ -4744,8 +4950,8 @@
 
         if (isBoss) {
           const bossNum = Math.max(1, Math.floor(run.time / 45), Math.floor(stg / 5));
-          const bossScale = 1 + (stg - 1) * 0.10;
-          const bossHp = Math.round((480 + mins * 160) * bossScale);
+          const bossScale = 1 + (stg - 1) * 0.16;
+          const bossHp = Math.round((860 + mins * 260) * bossScale);
           run.enemies.push({
             x, y, r: 34, hp: bossHp, maxHp: bossHp,
             speed: Math.min(148, 86 + stg * 0.45 + mins * 2.5), dmg: Math.round((20 + mins * 2) * (1 + (stg - 1) * 0.045)),
@@ -4868,9 +5074,31 @@
             run.overdriveTimer = Math.max(run.overdriveTimer || 0, 5);
             writeSave();
             addFloatText(p.x, p.y - 38, `🧰 CHEST! +80🪙 +15💎`, '#fbbf24');
-            showToast(`🧰 GOLDEN CHEST! +80 🪙, +15 💎 & 5s OVERDRIVE!`);
             run.chests.splice(i, 1);
-            updateHud();
+            const availW = WEAPON_DEFS.filter(w => (run.weapons[w.id] || 0) < w.max);
+            if (availW.length > 0) {
+              const pick = availW[Math.floor(Math.random() * availW.length)];
+              const oldLv = run.weapons[pick.id] || 0;
+              const newLv = oldLv + 1;
+              run.weapons[pick.id] = newLv;
+              saveData.planetWeapons[pick.id] = newLv;
+              writeSave();
+              spawnFlyingShipPart(pick.id, pick.icon);
+              updateHud();
+              state = 'CHEST_ROULETTE';
+              spinWeaponRoulette(pick, oldLv, newLv, p.might || 1, () => {
+                state = 'PLAYING';
+                checkNewSynergies(false);
+                updateHud();
+                showToast(`🧰 +80🪙 +15💎 · ${pick.icon} ${pick.name} LV.${newLv}!`);
+              });
+              return;
+            } else {
+              saveData.gems += 10;
+              writeSave();
+              showToast(`🧰 GOLDEN CHEST! +80 🪙, +25 💎 & 5s OVERDRIVE!`);
+              updateHud();
+            }
           }
         }
 
@@ -5079,22 +5307,25 @@
           for (let i = 0; i < batch; i++) spawnEnemy(false);
         }
 
-        // 1. Pulse Blaster (LV.1~100)
+        const activeSyn = getActiveSynergies(run);
+
+        // 1. Pulse Blaster (LV.1~100) + Synergy: Hyper Gatling
         run.timers.pulse -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
         if (run.timers.pulse <= 0 && run.enemies.length > 0) {
           const lv = run.weapons.pulse;
-          run.timers.pulse = Math.max(0.26, 0.72 - lv * 0.0046);
+          const isHyper = !!activeSyn.hyperPulse;
+          run.timers.pulse = Math.max(isHyper ? 0.18 : 0.26, (0.72 - lv * 0.0046) * (isHyper ? 0.72 : 1));
           const nearest = getNearestEnemy(p.x, p.y, 540);
           if (nearest) {
             const baseA = Math.atan2(nearest.y - p.y, nearest.x - p.x);
-            const shots = Math.min(5, 1 + Math.floor(lv / 22));
+            const shots = Math.min(7, 1 + Math.floor(lv / 22) + (isHyper ? 2 : 0));
             for (let i = 0; i < shots; i++) {
-              const a = baseA + (i - (shots - 1) / 2) * 0.15;
+              const a = baseA + (i - (shots - 1) / 2) * (isHyper ? 0.12 : 0.15);
               const fsPulse = getWeaponForgeStyle('pulse');
               run.bullets.push({
-                x: p.x, y: p.y, vx: Math.cos(a) * 530, vy: Math.sin(a) * 530,
-                r: 5 * fsPulse.scale, dmg: (12 + lv * 0.9) * p.might, pierce: lv >= 50 ? 2 : 1,
-                life: 1.2, color: fsPulse.color, coreColor: fsPulse.core, fScale: fsPulse.scale, fMk: fsPulse.mk, kind: 'pulse'
+                x: p.x, y: p.y, vx: Math.cos(a) * (isHyper ? 640 : 530), vy: Math.sin(a) * (isHyper ? 640 : 530),
+                r: (isHyper ? 6 : 5) * fsPulse.scale, dmg: (12 + lv * 0.9) * p.might * (isHyper ? 1.12 : 1), pierce: (lv >= 50 ? 2 : 1) + (isHyper ? 2 : 0),
+                life: 1.2, color: isHyper ? '#fbbf24' : fsPulse.color, coreColor: isHyper ? '#fef08a' : fsPulse.core, fScale: fsPulse.scale, fMk: fsPulse.mk, kind: 'pulse'
               });
             }
             Sound.shoot();
@@ -5120,23 +5351,32 @@
           }
         }
 
-        // 3. Chain Lightning (LV.1~100)
+        // 3. Chain Lightning (LV.1~100) + Synergy: Tesla Storm
         if (run.weapons.chain > 0) {
           run.timers.chain -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.chain <= 0 && run.enemies.length > 0) {
             const lv = run.weapons.chain;
-            run.timers.chain = Math.max(0.95, 1.95 - lv * 0.01);
-            const targets = run.enemies.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < 390);
+            const isTesla = !!activeSyn.teslaStorm;
+            run.timers.chain = Math.max(isTesla ? 0.72 : 0.95, (1.95 - lv * 0.01) * (isTesla ? 0.8 : 1));
+            const targets = run.enemies.filter(e => Math.hypot(e.x - p.x, e.y - p.y) < (isTesla ? 470 : 390));
             if (targets.length > 0) {
-              const chains = Math.min(targets.length, Math.min(9, 2 + Math.floor(lv / 14)));
+              const chains = Math.min(targets.length, Math.min(13, 2 + Math.floor(lv / 14) + (isTesla ? 4 : 0)));
               let px = p.x, py = p.y;
               for (let i = 0; i < chains; i++) {
                 const t = targets.splice(Math.floor(Math.random() * targets.length), 1)[0];
                 const fsChain = getWeaponForgeStyle('chain');
-                run.bolts.push({ x1: px, y1: py, x2: t.x, y2: t.y, life: 0.22, color: fsChain.color, coreColor: fsChain.core, fScale: fsChain.scale, fMk: fsChain.mk });
-                run.rings.push({ x: t.x, y: t.y, r: 4, maxR: 28 * fsChain.scale, life: 0.16, maxLife: 0.16, color: fsChain.color });
-                spawnParticles(t.x, t.y, fsChain.color, fsChain.mk >= 3 ? 9 : 6, 130);
-                damageEnemy(t, (15 + lv * 1.1) * p.might);
+                const bCol = isTesla ? '#38bdf8' : fsChain.color;
+                run.bolts.push({ x1: px, y1: py, x2: t.x, y2: t.y, life: 0.24, color: bCol, coreColor: isTesla ? '#ffffff' : fsChain.core, fScale: fsChain.scale * (isTesla ? 1.25 : 1), fMk: fsChain.mk });
+                run.rings.push({ x: t.x, y: t.y, r: 4, maxR: (isTesla ? 44 : 28) * fsChain.scale, life: 0.18, maxLife: 0.18, color: bCol });
+                spawnParticles(t.x, t.y, bCol, fsChain.mk >= 3 || isTesla ? 10 : 6, 145);
+                damageEnemy(t, (15 + lv * 1.1) * p.might * (isTesla ? 1.28 : 1));
+                if (isTesla && Math.random() < 0.35) {
+                  for (const ne of run.enemies) {
+                    if (!ne.dead && ne !== t && Math.hypot(ne.x - t.x, ne.y - t.y) < 62) {
+                      damageEnemy(ne, (10 + lv * 0.65) * p.might);
+                    }
+                  }
+                }
                 px = t.x; py = t.y;
               }
               Sound.zap();
@@ -5144,22 +5384,24 @@
           }
         }
 
-        // 4. Nova Shockwave (LV.1~100)
+        // 4. Nova Shockwave (LV.1~100) + Synergy: Solar Flare
         if (run.weapons.nova > 0) {
           run.timers.nova -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.nova <= 0) {
             const lv = run.weapons.nova;
-            run.timers.nova = Math.max(1.9, 3.6 - lv * 0.017);
+            const isSolar = !!activeSyn.solarFlare;
+            run.timers.nova = Math.max(1.5, (3.6 - lv * 0.017) * (isSolar ? 0.82 : 1));
             const fsNova = getWeaponForgeStyle('nova');
-            const maxR = Math.min(320, (125 + lv * 1.5) * fsNova.areaMult);
-            run.empNovas.push({ x: p.x, y: p.y, maxR, life: 0.42, maxLife: 0.42, fMk: fsNova.mk, fColor: fsNova.color });
-            run.shake = Math.max(run.shake, 5);
+            const maxR = Math.min(400, (125 + lv * 1.5) * fsNova.areaMult * (isSolar ? 1.35 : 1));
+            run.empNovas.push({ x: p.x, y: p.y, maxR, life: 0.45, maxLife: 0.45, fMk: fsNova.mk, fColor: isSolar ? '#fbbf24' : fsNova.color });
+            run.shake = Math.max(run.shake, isSolar ? 7 : 5);
+            if (isSolar && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 4);
             Sound.nova();
             for (const e of run.enemies) {
               const d = Math.hypot(e.x - p.x, e.y - p.y);
               if (d < maxR) {
                 const nx = d > 0 ? (e.x - p.x) / d : 1, ny = d > 0 ? (e.y - p.y) / d : 0;
-                damageEnemy(e, (18 + lv * 1.25) * p.might, nx * 24, ny * 24);
+                damageEnemy(e, (18 + lv * 1.25) * p.might * (isSolar ? 1.45 : 1), nx * (isSolar ? 34 : 24), ny * (isSolar ? 34 : 24));
               }
             }
           }
@@ -5237,61 +5479,65 @@
           }
         }
 
-        // 8. Orbital Meteor (Fire DoT Zones, LV.1~100)
+        // 8. Orbital Meteor (Fire DoT Zones, LV.1~100) + Synergy: Starfall
         if (run.weapons.meteor > 0) {
           run.timers.meteor -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.meteor <= 0 && run.enemies.length > 0) {
             const lv = run.weapons.meteor;
-            run.timers.meteor = Math.max(1.5, 3.0 - lv * 0.015);
-            const count = Math.min(4, 1 + Math.floor(lv / 33));
+            const isStarfall = !!activeSyn.starfall;
+            run.timers.meteor = Math.max(1.2, (3.0 - lv * 0.015) * (isStarfall ? 0.85 : 1));
+            const count = Math.min(6, 1 + Math.floor(lv / 33) + (isStarfall ? 2 : 0));
             for (let i = 0; i < count; i++) {
               const t = run.enemies[Math.floor(Math.random() * run.enemies.length)];
               const fsMeteor = getWeaponForgeStyle('meteor');
-              const radius = Math.min(136, (62 + lv * 0.48) * fsMeteor.areaMult);
+              const radius = Math.min(175, (62 + lv * 0.48) * fsMeteor.areaMult * (isStarfall ? 1.3 : 1));
               run.meteors.push({
                 tx: t.x, ty: t.y,
                 x: t.x + 190, y: t.y - 340,
                 t: 0, dur: 0.42, radius,
-                fScale: fsMeteor.scale, fMk: fsMeteor.mk, fColor: fsMeteor.color,
-                impactDmg: (24 + lv * 1.35) * p.might,
-                dotDmg: (9 + lv * 0.65) * p.might
+                fScale: fsMeteor.scale, fMk: fsMeteor.mk, fColor: isStarfall ? '#f43f5e' : fsMeteor.color,
+                impactDmg: (24 + lv * 1.35) * p.might * (isStarfall ? 1.3 : 1),
+                dotDmg: (9 + lv * 0.65) * p.might * (isStarfall ? 1.25 : 1),
+                starfall: isStarfall
               });
             }
           }
         }
 
-        // 9. Frost Spear (Piercing + Slow, LV.1~100)
+        // 9. Frost Spear (Piercing + Slow, LV.1~100) + Synergy: Absolute Zero
         if (run.weapons.frost > 0) {
           run.timers.frost -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.frost <= 0 && run.enemies.length > 0) {
             const lv = run.weapons.frost;
-            run.timers.frost = Math.max(0.65, 1.45 - lv * 0.008);
+            const isZero = !!activeSyn.absoluteZero;
+            run.timers.frost = Math.max(0.5, (1.45 - lv * 0.008) * (isZero ? 0.8 : 1));
             const t = getNearestEnemy(p.x, p.y, 500);
             if (t) {
               const baseA = Math.atan2(t.y - p.y, t.x - p.x);
-              const count = Math.min(5, 1 + Math.floor(lv / 24));
+              const count = Math.min(7, 1 + Math.floor(lv / 24) + (isZero ? 2 : 0));
               for (let i = 0; i < count; i++) {
-                const a = baseA + (i - (count - 1) / 2) * 0.22;
+                const a = baseA + (i - (count - 1) / 2) * 0.2;
                 const fsFrost = getWeaponForgeStyle('frost');
                 run.bullets.push({
-                  x: p.x, y: p.y, vx: Math.cos(a) * 440, vy: Math.sin(a) * 440,
-                  r: 7 * fsFrost.scale, dmg: (14 + lv * 0.95) * p.might, pierce: Math.min(8, 2 + Math.floor(lv / 16)),
-                  life: 1.4, color: fsFrost.color, coreColor: fsFrost.core, fScale: fsFrost.scale, fMk: fsFrost.mk, kind: 'frost'
+                  x: p.x, y: p.y, vx: Math.cos(a) * 470, vy: Math.sin(a) * 470,
+                  r: 7 * fsFrost.scale * (isZero ? 1.35 : 1), dmg: (14 + lv * 0.95) * p.might * (isZero ? 1.35 : 1), pierce: Math.min(12, 2 + Math.floor(lv / 16) + (isZero ? 4 : 0)),
+                  life: 1.5, color: isZero ? '#bae6fd' : fsFrost.color, coreColor: isZero ? '#ffffff' : fsFrost.core, fScale: fsFrost.scale, fMk: fsFrost.mk, kind: 'frost'
                 });
               }
             }
           }
         }
 
-        // 10. Gravity Vortex (Pull + DoT, LV.1~100)
+        // 10. Gravity Vortex (Pull + DoT, LV.1~100) + Synergy: Absolute Zero
         if (run.weapons.vortex > 0) {
           run.timers.vortex -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.vortex <= 0 && run.enemies.length > 0) {
             const lv = run.weapons.vortex;
-            run.timers.vortex = Math.max(2.5, 4.4 - lv * 0.019);
+            const isZero = !!activeSyn.absoluteZero;
+            run.timers.vortex = Math.max(2.0, (4.4 - lv * 0.019) * (isZero ? 0.85 : 1));
             const t = run.enemies[Math.floor(Math.random() * run.enemies.length)];
             const fsVortex = getWeaponForgeStyle('vortex');
-            run.zones.push({ x: t.x, y: t.y, r: Math.min(175, (80 + lv * 0.65) * fsVortex.areaMult), life: 2.8, tick: 0, dmg: (10 + lv * 0.75) * p.might, kind: 'vortex', fMk: fsVortex.mk });
+            run.zones.push({ x: t.x, y: t.y, r: Math.min(220, (80 + lv * 0.65) * fsVortex.areaMult * (isZero ? 1.25 : 1)), life: isZero ? 3.4 : 2.8, tick: 0, dmg: (10 + lv * 0.75) * p.might * (isZero ? 1.55 : 1), kind: 'vortex', fMk: fsVortex.mk });
           }
         }
 
@@ -5317,6 +5563,17 @@
             spawnParticles(m.tx, m.ty, m.fColor || '#fb923c', 18, 200);
             spawnParticles(m.tx, m.ty, (m.fMk || 0) >= 5 ? '#fef08a' : '#fde047', 10, 140);
             run.zones.push({ x: m.tx, y: m.ty, r: m.radius, life: 3.0, tick: 0, dmg: m.dotDmg, kind: 'fire', fMk: m.fMk || 0 });
+            if (m.starfall && run.enemies.length > 0) {
+              for (let k = 0; k < 2; k++) {
+                const rt = run.enemies[Math.floor(Math.random() * run.enemies.length)];
+                const ra = Math.atan2(rt.y - m.ty, rt.x - m.tx);
+                run.bullets.push({
+                  x: m.tx, y: m.ty, vx: Math.cos(ra) * 360, vy: Math.sin(ra) * 360,
+                  r: 6, dmg: m.impactDmg * 0.55, pierce: 1, life: 1.6,
+                  color: '#fb7185', coreColor: '#fef08a', kind: 'missile', target: rt
+                });
+              }
+            }
             for (const e of run.enemies) {
               if (!e.dead && Math.hypot(e.x - m.tx, e.y - m.ty) < m.radius + e.r) damageEnemy(e, m.impactDmg);
             }
@@ -5459,34 +5716,59 @@
             continue;
           }
           if (e.isBoss) {
-            e.atkCd = (e.atkCd || 3.5) - dt;
-            if (e.atkCd <= 0) {
-              e.atkCd = 4.2;
-              e.atkCount = (e.atkCount || 0) + 1;
-              if (e.atkCount % 2 === 1) {
-                // Radial Plasma Barrage (12 bullets)
-                const nBullets = 12;
-                const baseA = Math.atan2(p.y - e.y, p.x - e.x);
-                for (let k = 0; k < nBullets; k++) {
-                  const a = baseA + (k * Math.PI * 2) / nBullets;
-                  run.enemyBullets.push({
-                    x: e.x, y: e.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210,
-                    r: 6, dmg: Math.max(8, e.dmg * 0.65), life: 3.5
-                  });
+            if (e.dashWarn > 0) {
+              e.dashWarn -= dt;
+              if (e.dashWarn <= 0) {
+                e.dashActive = 0.44;
+                run.rings.push({ x: e.x, y: e.y, r: 12, maxR: 95, life: 0.25, maxLife: 0.25, color: '#fb7185' });
+                Sound.dash();
+              }
+            } else if (e.dashActive > 0) {
+              e.dashActive -= dt;
+              const dSpd = e.speed * 3.6;
+              e.x += Math.cos(e.dashAng || 0) * dSpd * dt;
+              e.y += Math.sin(e.dashAng || 0) * dSpd * dt;
+              if (Math.random() < 0.7) spawnParticles(e.x, e.y, '#f43f5e', 2, 70);
+            } else {
+              e.atkCd = (e.atkCd || 3.2) - dt;
+              if (e.atkCd <= 0) {
+                e.atkCd = 3.8;
+                e.atkCount = (e.atkCount || 0) + 1;
+                const pat = e.atkCount % 3;
+                if (pat === 1) {
+                  // Pattern 1: Rotating Spiral Plasma Barrage (14 bullets)
+                  const nBullets = 14;
+                  const baseA = Math.atan2(p.y - e.y, p.x - e.x) + e.atkCount * 0.35;
+                  for (let k = 0; k < nBullets; k++) {
+                    const a = baseA + (k * Math.PI * 2) / nBullets;
+                    const bSpd = 195 + (k % 2) * 45;
+                    run.enemyBullets.push({
+                      x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd,
+                      r: 6, dmg: Math.max(8, e.dmg * 0.65), life: 3.6
+                    });
+                  }
+                  run.rings.push({ x: e.x, y: e.y, r: 14, maxR: 85, life: 0.28, maxLife: 0.28, color: '#f43f5e' });
+                  Sound.shoot();
+                } else if (pat === 2) {
+                  // Pattern 2: Telegraph Red Warning Laser (1.0s warning -> Beam)
+                  const ang = Math.atan2(p.y - e.y, p.x - e.x);
+                  run.bossLasers.push({ x1: e.x, y1: e.y, ang, t: 0, warnDur: 1.0, fired: false, dmg: e.dmg });
+                } else {
+                  // Pattern 3: Telegraphed Boss Dash Charge + Summon 2 Escort Minions
+                  e.dashWarn = 0.75;
+                  e.dashAng = Math.atan2(p.y - e.y, p.x - e.x);
+                  for (let m = 0; m < 2; m++) spawnEnemy(false);
+                  addFloatText(e.x, e.y - e.r - 14, '⚠️ CHARGE!', '#fb7185');
                 }
-                run.rings.push({ x: e.x, y: e.y, r: 14, maxR: 85, life: 0.28, maxLife: 0.28, color: '#f43f5e' });
-                Sound.shoot();
-              } else {
-                // Telegraph Red Warning Laser (1.0s warning -> Beam)
-                const ang = Math.atan2(p.y - e.y, p.x - e.x);
-                run.bossLasers.push({ x1: e.x, y1: e.y, ang, t: 0, warnDur: 1.0, fired: false, dmg: e.dmg });
               }
             }
           }
-          const ionSpd = (run.stageMod && run.stageMod.id === 'ion') ? 1.25 : 1.0;
-          const spd = (e.slow > 0 ? e.speed * 0.5 : e.speed) * ionSpd;
-          e.x += (dx / d) * spd * dt;
-          e.y += (dy / d) * spd * dt;
+          if (!e.isBoss || (!e.dashWarn && !e.dashActive)) {
+            const ionSpd = (run.stageMod && run.stageMod.id === 'ion') ? 1.25 : 1.0;
+            const spd = (e.slow > 0 ? e.speed * 0.5 : e.speed) * ionSpd;
+            e.x += (dx / d) * spd * dt;
+            e.y += (dy / d) * spd * dt;
+          }
 
           if (d < p.r + e.r + 4 && run.overdriveTimer > 0) {
             damageEnemy(e, 140 * p.might, (e.x - p.x) * 0.4, (e.y - p.y) * 0.4);
@@ -6704,6 +6986,21 @@
         ctx.fillText(sTag, 0, pRingR + 15);
         ctx.restore();
 
+        // Boss Dash Charge Telegraph Lines
+        for (const eb of run.enemies) {
+          if (eb.isBoss && eb.dashWarn > 0) {
+            const tx = eb.x + Math.cos(eb.dashAng || 0) * 420;
+            const ty = eb.y + Math.sin(eb.dashAng || 0) * 420;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)';
+            ctx.lineWidth = 8;
+            ctx.setLineDash([14, 10]);
+            ctx.beginPath(); ctx.moveTo(eb.x, eb.y); ctx.lineTo(tx, ty); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+        }
+
         // Boss Warning Lasers & Fired Crimson Beams
         for (const bl of run.bossLasers) {
           const x2 = bl.x1 + Math.cos(bl.ang) * 720, y2 = bl.y1 + Math.sin(bl.ang) * 720;
@@ -7092,7 +7389,9 @@
           bf.className = `py-1.5 rounded-lg text-[11px] font-black transition border ${hangarSubTab === 'fleet' ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/45' : 'text-slate-400 hover:text-white border-transparent'}`;
         }
         if (bw) {
-          bw.textContent = isKo ? '🪐 100행성 · 미션' : '🪐 100 PLANETS & MISSIONS';
+          const dqReadyCnt = getClaimableDailyCount();
+          const baseWorldLbl = isKo ? '🪐 100행성 · 미션' : '🪐 100 PLANETS & MISSIONS';
+          bw.textContent = dqReadyCnt > 0 ? `${baseWorldLbl} (🎁${dqReadyCnt})` : baseWorldLbl;
           bw.className = `py-1.5 rounded-lg text-[11px] font-black transition border ${hangarSubTab === 'world' ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/45' : 'text-slate-400 hover:text-white border-transparent'}`;
         }
         if (pf) pf.classList.toggle('hidden', hangarSubTab !== 'fleet');
@@ -7371,6 +7670,8 @@
           }
           saveData.gold += totalGold;
           m.lastCollect = Date.now();
+          ensureDailyQuestState();
+          saveData.dailyQuests.mines = (saveData.dailyQuests.mines || 0) + 1;
           writeSave();
           renderLobby();
           Sound.levelUp();
@@ -7398,6 +7699,8 @@
             summary[oid] = (summary[oid] || 0) + 1;
           }
           saveData.gold += goldBonus;
+          ensureDailyQuestState();
+          saveData.dailyQuests.mines = (saveData.dailyQuests.mines || 0) + 1;
           writeSave();
           renderLobby();
           Sound.gem();
