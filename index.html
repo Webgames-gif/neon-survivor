@@ -484,7 +484,6 @@
         <span id="pModalMyScore" class="font-black text-cyan-300 tabular-nums">-</span>
       </div>
       <div id="pModalPerk" class="text-[10px] text-emerald-300 font-bold text-center"></div>
-      <div id="pModalModBadge" class="text-[10px] font-black text-center px-2 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/35 text-indigo-200"></div>
       <div class="grid grid-cols-2 gap-2">
         <button id="btnPModalEnter" type="button" class="w-full py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 neon-btn">🏰 ENTER PLANET</button>
         <button id="btnPModalWarp" type="button" class="w-full py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-cyan-400 via-sky-400 to-purple-500 text-slate-950 neon-btn">🚀 WARP &amp; LAUNCH</button>
@@ -714,7 +713,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.42';
+      const GAME_VERSION = 'V1.1210.41';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -4742,22 +4741,6 @@
         return PLANET_THUMB_CACHE[pl.id];
       }
       let stageBannerTimer = null;
-      function getStageModifierInfo(stage, isKo = false) {
-        if (stage <= 1) return { id: 'clear', label: isKo ? '🌌 표준 성역' : '🌌 DEEP SECTOR' };
-        if (stage >= 10 && stage % 10 === 0) {
-          return { id: 'twin_boss', label: isKo ? '👹 쌍둥이 보스 (+15💎)' : '👹 TWIN BOSS (+15💎)' };
-        }
-        const rot = [
-          { id: 'gold_rush', label: isKo ? '💰 황금 보물 러시 (+50%🪙)' : '💰 GOLD RUSH (+50%🪙)' },
-          { id: 'ion', label: isKo ? '⚡ 이온 폭풍 (공속+40%)' : '⚡ ION STORM (+40% SPD)' },
-          { id: 'asteroid', label: isKo ? '☄️ 운석 폭풍 지대' : '☄️ ASTEROID STORM' },
-          { id: 'convoy', label: isKo ? '🛸 보물 수송선 (+10💎)' : '🛸 TREASURE CONVOY (+10💎)' },
-          { id: 'gravity', label: isKo ? '🕳️ 중력 이상 지대' : '🕳️ GRAVITY ANOMALY' },
-          { id: 'clear', label: isKo ? '🌌 표준 성역' : '🌌 DEEP SECTOR' }
-        ];
-        return rot[(stage - 2) % rot.length];
-      }
-
       function spawnNextPlanet() {
         if (!run) return;
         const p = run.player;
@@ -4796,8 +4779,15 @@
             planetGuard: true
           });
         }
-        const isKoMod = saveData.lang === 'ko';
-        run.stageMod = getStageModifierInfo(run.stage, isKoMod);
+        // Random Stage Environment Modifier!
+        const mods = [
+          { id: 'asteroid', label: '☄️ ASTEROID BELT' },
+          { id: 'ion', label: '⚡ ION STORM (+40% SPD/ATK)' },
+          { id: 'convoy', label: '🛸 TREASURE CONVOY' },
+          { id: 'gravity', label: '🕳️ GRAVITY ANOMALY' },
+          { id: 'clear', label: '🌌 DEEP SECTOR' }
+        ];
+        run.stageMod = run.stage === 1 ? mods[4] : mods[Math.floor(Math.random() * 4)];
         run.asteroids = [];
         run.hazards = [];
         if (el('hudSectorMod')) {
@@ -4812,9 +4802,9 @@
             speed: 118, dmg: 8, color: '#fbbf24', shape: 'hex', tier: 2,
             lv: run.stage * 3, isBoss: false, isTreasure: true, flash: 0, slow: 0, planetGuard: true
           });
-          showToast(isKoMod ? '🛸 보물 수송선 출현! 격파 시 +10 💎!' : '🛸 TREASURE CONVOY SPOTTED! HUNT IT FOR +10 💎!');
-        } else if (run.stage > 1 && run.stageMod.id !== 'clear') {
-          showToast(isKoMod ? `특수 환경: ${run.stageMod.label}` : `SECTOR MOD: ${run.stageMod.label}`);
+          showToast('🛸 TREASURE CONVOY SPOTTED! HUNT IT FOR +10 💎!');
+        } else if (run.stage > 1) {
+          showToast(`SECTOR MOD: ${run.stageMod.label}`);
         }
 
         // Every 5th Stage = 1 Boss Arena Lock! (Otherwise 10% chance of 1 Boss Ambush on Stage 2+)
@@ -4822,9 +4812,6 @@
         run.bossLocked = (run.stage % 5 === 0);
         if (run.bossLocked) {
           spawnEnemy(true);
-          if (run.stageMod && run.stageMod.id === 'twin_boss') {
-            spawnEnemy(true);
-          }
           el('bossWarning').classList.remove('hidden');
           setTimeout(() => el('bossWarning').classList.add('hidden'), 2600);
           showToast(`🔒 STAGE ${run.stage} BOSS ARENA! DEFEAT BOSS TO UNLOCK WARP!`);
@@ -5097,13 +5084,12 @@
             const kind = ['bomb', 'magnet', 'overdrive'][Math.floor(Math.random() * 3)];
             run.powerups.push({ x: e.x, y: e.y, kind, life: 25 });
           }
-          const isGoldRush = run.stageMod && run.stageMod.id === 'gold_rush';
           run.gems.push({
             x: e.x, y: e.y,
             xp: e.isBoss ? 28 : e.tier === 2 ? 4 : 1,
-            gold: e.isBoss ? (isGoldRush ? 75 : 50) : (isGoldRush ? (Math.random() < 0.55 ? 3 : 1) : (Math.random() < 0.24 ? 2 : 0)),
+            gold: e.isBoss ? 50 : Math.random() < 0.24 ? 2 : 0,
             heal: e.tier === 2 && Math.random() < 0.15 ? 15 : 0,
-            isGold: e.isBoss || isGoldRush || Math.random() < 0.18
+            isGold: e.isBoss || Math.random() < 0.18
           });
           if (e.isTreasure) {
             run.gold += 35; saveData.gems += 10; writeSave();
@@ -5113,8 +5099,7 @@
           if (e.isBoss) {
             run.shake = 15;
             run.chests.push({ x: e.x, y: e.y, life: 45 });
-            const otherBossAlive = run.enemies.some(other => other !== e && other.isBoss && !other.dead && other.hp > 0);
-            if (run.bossLocked && !otherBossAlive) {
+            if (run.bossLocked) {
               run.bossLocked = false;
               showToast('🟢 WARP UNLOCKED! HEAD TO THE PLANET!');
             }
@@ -5464,10 +5449,6 @@
               setOverlayState('LOBBY');
               renderLobby();
               return;
-            }
-            if (run.stageMod && run.stageMod.id === 'twin_boss') {
-              saveData.gems = (saveData.gems || 0) + 15;
-              showToast(saveData.lang === 'ko' ? '👹 쌍둥이 보스 격파 보너스 +15 💎!' : '👹 Twin Boss Clear Bonus +15 💎!');
             }
             run.lastClearedStage = cleared;
             run.stage++; saveData.lastStage = run.stage; writeSave();
@@ -8058,11 +8039,6 @@
             ? (isKo ? `🚀 STG ${pl.id} 워프 출격` : `🚀 WARP STG ${pl.id}`)
             : (isKo ? '🔒 이전 행성 클리어' : '🔒 Clear Prev First');
         }
-        if (el('pModalModBadge')) {
-          const modInfo = getStageModifierInfo(pl.id, isKo);
-          el('pModalModBadge').textContent = isKo ? `환경: ${modInfo.label}` : `Sector: ${modInfo.label}`;
-          el('pModalModBadge').classList.toggle('hidden', modInfo.id === 'clear');
-        }
         if (el('planetInfoModal')) el('planetInfoModal').classList.remove('hidden');
       }
 
@@ -8071,7 +8047,7 @@
           showToast(saveData.lang === 'ko' ? '🔒 클리어하지 못한 행성은 들어갈 수 없습니다.' : '🔒 You must clear this planet first.');
           return;
         }
-        const pl = PLANET_THEMES[(planetId - 1) % PLANET_THEMES.length] || { name: `Planet ${planetId}` };
+        const pl = PLANET_DEFS[(planetId - 1) % PLANET_DEFS.length] || { name: `Planet ${planetId}` };
         const baseWeps = { pulse: 1, ...(saveData.planetWeapons || {}) };
         window._pbLobbyVisitPlanetId = planetId;
         run = {
