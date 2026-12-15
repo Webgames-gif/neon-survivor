@@ -730,7 +730,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.56';
+      const GAME_VERSION = 'V1.1210.57';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -9018,6 +9018,7 @@
       // ==========================================
       const AdManager = {
         activeTimer: null,
+        WEB_DIRECT_LINK: 'https://uplcm.com/4/12496221',
         tryMonetag(type, title, isTMA, onReward, onFail) {
           if (typeof window.show_12461359 !== 'function') {
             if (onFail) onFail();
@@ -9071,9 +9072,18 @@
             if (type === 'interstitial') onReward();
             else this.runSimulatedAd(type, title, fallbackNet || net, onReward);
           };
-          // 0) Live Monetag SDK (Zone 12461359)
-          if (typeof window.show_12461359 === 'function') {
+          // 0) Live Monetag: TMA SDK (Zone 12461359) inside Telegram, Web Direct Link (Zone 12496221) on Web
+          if (isTMA && typeof window.show_12461359 === 'function') {
             this.tryMonetag(type, title, isTMA, onReward, () => simOrPass('monetag'));
+            return;
+          }
+          if (!isTMA && this.WEB_DIRECT_LINK) {
+            if (type === 'rewarded') {
+              try { window.open(this.WEB_DIRECT_LINK, '_blank', 'noopener,noreferrer'); } catch (e) {}
+              this.runSimulatedAd(type, title, 'monetag', onReward);
+            } else {
+              onReward();
+            }
             return;
           }
           // 2) Live Poki SDK (with required audio mute/unmute)
