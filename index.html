@@ -727,7 +727,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.52';
+      const GAME_VERSION = 'V1.1210.53';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1191,6 +1191,17 @@
         laser() { this.playTone(960, 'sawtooth', 0.14, 0.05, 420); },
         zap() { this.playTone(880, 'sawtooth', 0.08, 0.04, 320); },
         hit() { this.playTone(140, 'square', 0.05, 0.035, 65); },
+        lastEnemyHitTs: 0,
+        enemyHit(isCrit = false) {
+          const now = performance.now();
+          if (now - this.lastEnemyHitTs < 55) return;
+          this.lastEnemyHitTs = now;
+          if (isCrit) {
+            this.playTone(340, 'triangle', 0.06, 0.045, 110);
+          } else {
+            this.playTone(185, 'triangle', 0.038, 0.028, 85);
+          }
+        },
         nova() { this.playTone(260, 'sine', 0.24, 0.09, 60); },
         dash() { this.playTone(320, 'sine', 0.14, 0.075, 720); },
         gem() {
@@ -1697,7 +1708,7 @@
           returnStage: (window._pendingWarpLaunch ? window._pendingWarpLaunch.returnStage : Math.max(1, saveData.lastStage || 1)),
           planet: null,
           revivesLeft: saveData.vip ? 2 : 1,
-          goldClaimed: false, shake: 0, spawnTimer: 0, nextBossTime: 45, bossWarned: false,
+          goldClaimed: false, shake: 0, hitstop: 0, dodgeBuffTime: 0, dodgeBuffCd: 0, spawnTimer: 0, nextBossTime: 45, bossWarned: false,
           combo: 0, comboTimer: 0,
           skin,
           player: {
@@ -5133,15 +5144,36 @@
 
       function damageEnemy(e, rawDmg, knockX = 0, knockY = 0) {
         if (e.dead) return;
-        const isCrit = Math.random() < run.player.crit;
+        const critBonus = (run.dodgeBuffTime > 0) ? 0.25 : 0;
+        const isCrit = Math.random() < Math.min(0.95, run.player.crit + critBonus);
         const dmg = isCrit ? rawDmg * 1.75 : rawDmg;
         e.hp -= dmg;
-        e.flash = 0.08;
-        e.x += knockX;
-        e.y += knockY;
-        addFloatText(e.x, e.y - e.r, isCrit ? `${Math.round(dmg)}!` : Math.round(dmg), isCrit ? '#fbbf24' : e.isBoss ? '#fda4af' : '#f8fafc');
+        e.flash = isCrit ? 0.11 : 0.08;
+        if (knockX === 0 && knockY === 0 && !e.isBoss && run.player) {
+          const kd = Math.hypot(e.x - run.player.x, e.y - run.player.y) || 1;
+          const kAmt = isCrit ? 4.8 : 2.0;
+          e.x += ((e.x - run.player.x) / kd) * kAmt;
+          e.y += ((e.y - run.player.y) / kd) * kAmt;
+        } else {
+          const kScale = e.isBoss ? 0.2 : 1.0;
+          e.x += knockX * kScale;
+          e.y += knockY * kScale;
+        }
+        if (isCrit || e.isBoss || e.tier === 2) Sound.enemyHit(isCrit);
+        if (isCrit) {
+          run.shake = Math.max(run.shake, e.isBoss ? 3.5 : 2.2);
+          spawnParticles(e.x, e.y, '#fbbf24', 3, 130);
+        }
+        addFloatText(e.x, e.y - e.r, isCrit ? `💥${Math.round(dmg)}!` : Math.round(dmg), isCrit ? '#fbbf24' : e.isBoss ? '#fda4af' : '#f8fafc');
         if (e.hp <= 0) {
           e.dead = true;
+          if (e.isBoss) {
+            run.hitstop = Math.max(run.hitstop || 0, 0.055);
+            run.shake = Math.max(run.shake, 16);
+          } else if (e.tier === 2) {
+            run.hitstop = Math.max(run.hitstop || 0, 0.024);
+            run.shake = Math.max(run.shake, 5);
+          }
           run.kills++;
           saveData.totalKills = (saveData.totalKills || 0) + 1;
           ensureDailyQuestState();
@@ -5268,6 +5300,21 @@
         spawnParticles(p.x, p.y, run.skin.color, 14, 190);
       }
 
+      function triggerJustDodge() {
+        if (!run || !run.player) return;
+        const p = run.player;
+        if ((run.dodgeBuffCd || 0) > 0) return;
+        if (p.dashTime <= 0 && p.invuln < 0.22) return;
+        run.dodgeBuffCd = 0.85;
+        run.dodgeBuffTime = 2.4;
+        p.dashCd = Math.max(0, p.dashCd - 0.65);
+        run.shake = Math.max(run.shake, 4);
+        Sound.zap();
+        run.rings.push({ x: p.x, y: p.y, r: 8, maxR: 72, life: 0.22, maxLife: 0.22, color: '#22d3ee' });
+        spawnParticles(p.x, p.y, '#22d3ee', 14, 210);
+        addFloatText(p.x, p.y - 26, '⚡ JUST DODGE!', '#22d3ee');
+      }
+
       function getNearestEnemy(x, y, maxDist = Infinity) {
         let best = null, bestD = maxDist;
         for (const e of run.enemies) {
@@ -5283,6 +5330,8 @@
         run.time += dt;
         saveData.totalPlayTime = (saveData.totalPlayTime || 0) + dt;
         if (run.shake > 0) run.shake = Math.max(0, run.shake - dt * 28);
+        if (run.dodgeBuffTime > 0) run.dodgeBuffTime = Math.max(0, run.dodgeBuffTime - dt);
+        if (run.dodgeBuffCd > 0) run.dodgeBuffCd = Math.max(0, run.dodgeBuffCd - dt);
         const guidePill = el('stage1GuidePill');
         if (guidePill) {
           const showGuide = state === 'PLAYING' && run.stage === 1 && (saveData.conqueredPlanets || []).length === 0 && run.time < 12;
@@ -5423,11 +5472,18 @@
           }
           eb.x += eb.vx * dt; eb.y += eb.vy * dt; eb.life -= dt;
           if (eb.life <= 0) { run.enemyBullets.splice(i, 1); continue; }
-          if (Math.hypot(eb.x - p.x, eb.y - p.y) < p.r + eb.r && p.invuln <= 0) {
-            p.hp -= eb.dmg; p.invuln = 0.42; run.shake = 8;
-            Sound.hit(); spawnParticles(p.x, p.y, '#f43f5e', 10, 150);
-            run.enemyBullets.splice(i, 1);
-            if (p.hp <= 0) { p.hp = 0; updateHud(); triggerGameOver(); return; }
+          if (Math.hypot(eb.x - p.x, eb.y - p.y) < p.r + eb.r + 6) {
+            if (p.invuln <= 0) {
+              if (Math.hypot(eb.x - p.x, eb.y - p.y) < p.r + eb.r) {
+                p.hp -= eb.dmg; p.invuln = 0.42; run.shake = 8;
+                Sound.hit(); spawnParticles(p.x, p.y, '#f43f5e', 10, 150);
+                run.enemyBullets.splice(i, 1);
+                if (p.hp <= 0) { p.hp = 0; updateHud(); triggerGameOver(); return; }
+              }
+            } else if (!eb.grazed) {
+              eb.grazed = true;
+              triggerJustDodge();
+            }
           }
         }
 
@@ -5443,10 +5499,14 @@
             const x2 = bl.x1 + Math.cos(bl.ang) * len, y2 = bl.y1 + Math.sin(bl.ang) * len;
             const tVal = Math.max(0, Math.min(1, ((p.x - bl.x1) * (x2 - bl.x1) + (p.y - bl.y1) * (y2 - bl.y1)) / (len * len)));
             const cx = bl.x1 + tVal * (x2 - bl.x1), cy = bl.y1 + tVal * (y2 - bl.y1);
-            if (Math.hypot(p.x - cx, p.y - cy) < p.r + 14 && p.invuln <= 0) {
-              p.hp -= bl.dmg; p.invuln = 0.5;
-              Sound.hit(); spawnParticles(p.x, p.y, '#f43f5e', 14, 170);
-              if (p.hp <= 0) { p.hp = 0; updateHud(); triggerGameOver(); return; }
+            if (Math.hypot(p.x - cx, p.y - cy) < p.r + 16) {
+              if (p.invuln <= 0) {
+                p.hp -= bl.dmg; p.invuln = 0.5;
+                Sound.hit(); spawnParticles(p.x, p.y, '#f43f5e', 14, 170);
+                if (p.hp <= 0) { p.hp = 0; updateHud(); triggerGameOver(); return; }
+              } else {
+                triggerJustDodge();
+              }
             }
           }
           if (bl.t >= bl.warnDur + 0.25) run.bossLasers.splice(i, 1);
@@ -5462,10 +5522,14 @@
               run.shake = Math.max(run.shake, 7);
               run.rings.push({ x: bm.x, y: bm.y, r: 10, maxR: bm.r * 1.15, life: 0.3, maxLife: 0.3, color: '#f97316' });
               spawnParticles(bm.x, bm.y, '#fb923c', 16, 180);
-              if (Math.hypot(p.x - bm.x, p.y - bm.y) < bm.r + p.r * 0.6 && p.invuln <= 0) {
-                p.hp -= bm.dmg; p.invuln = 0.45;
-                Sound.hit(); spawnParticles(p.x, p.y, '#f43f5e', 12, 160);
-                if (p.hp <= 0) { p.hp = 0; updateHud(); triggerGameOver(); return; }
+              if (Math.hypot(p.x - bm.x, p.y - bm.y) < bm.r + p.r * 0.8) {
+                if (p.invuln <= 0) {
+                  p.hp -= bm.dmg; p.invuln = 0.45;
+                  Sound.hit(); spawnParticles(p.x, p.y, '#f43f5e', 12, 160);
+                  if (p.hp <= 0) { p.hp = 0; updateHud(); triggerGameOver(); return; }
+                } else {
+                  triggerJustDodge();
+                }
               }
               run.bossMeteors.splice(i, 1);
             }
@@ -5654,7 +5718,7 @@
         const activeSyn = getActiveSynergies(run);
 
         // 1. Pulse Blaster (LV.1~100) + Synergy: Hyper Gatling
-        run.timers.pulse -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
+        run.timers.pulse -= dt * p.haste * (run.dodgeBuffTime > 0 ? 1.3 : 1) * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
         if (run.timers.pulse <= 0 && run.enemies.length > 0) {
           const lv = run.weapons.pulse;
           const isHyper = !!activeSyn.hyperPulse;
@@ -5697,7 +5761,7 @@
 
         // 3. Chain Lightning (LV.1~100) + Synergy: Tesla Storm
         if (run.weapons.chain > 0) {
-          run.timers.chain -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
+          run.timers.chain -= dt * p.haste * (run.dodgeBuffTime > 0 ? 1.3 : 1) * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.chain <= 0 && run.enemies.length > 0) {
             const lv = run.weapons.chain;
             const isTesla = !!activeSyn.teslaStorm;
@@ -5730,7 +5794,7 @@
 
         // 4. Nova Shockwave (LV.1~100) + Synergy: Solar Flare
         if (run.weapons.nova > 0) {
-          run.timers.nova -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
+          run.timers.nova -= dt * p.haste * (run.dodgeBuffTime > 0 ? 1.3 : 1) * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.nova <= 0) {
             const lv = run.weapons.nova;
             const isSolar = !!activeSyn.solarFlare;
@@ -5753,7 +5817,7 @@
 
         // 5. Homing Missiles (LV.1~100)
         if (run.weapons.missile > 0) {
-          run.timers.missile -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
+          run.timers.missile -= dt * p.haste * (run.dodgeBuffTime > 0 ? 1.3 : 1) * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.missile <= 0 && run.enemies.length > 0) {
             const lv = run.weapons.missile;
             run.timers.missile = Math.max(0.95, 2.15 - lv * 0.012);
@@ -5773,7 +5837,7 @@
 
         // 6. Prima Laser (Piercing Beam, LV.1~100)
         if (run.weapons.laser > 0) {
-          run.timers.laser -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
+          run.timers.laser -= dt * p.haste * (run.dodgeBuffTime > 0 ? 1.3 : 1) * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.laser <= 0 && run.enemies.length > 0) {
             const lv = run.weapons.laser;
             run.timers.laser = Math.max(1.2, 2.5 - lv * 0.013);
@@ -5802,7 +5866,7 @@
         if (run.weapons.drone > 0) {
           const lv = run.weapons.drone;
           run.droneAngle += dt * 1.9;
-          run.timers.drone -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
+          run.timers.drone -= dt * p.haste * (run.dodgeBuffTime > 0 ? 1.3 : 1) * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.drone <= 0 && run.enemies.length > 0) {
             run.timers.drone = Math.max(0.22, 0.56 - lv * 0.0034);
             const count = lv >= 60 ? 3 : lv >= 25 ? 2 : 1;
@@ -5825,7 +5889,7 @@
 
         // 8. Orbital Meteor (Fire DoT Zones, LV.1~100) + Synergy: Starfall
         if (run.weapons.meteor > 0) {
-          run.timers.meteor -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
+          run.timers.meteor -= dt * p.haste * (run.dodgeBuffTime > 0 ? 1.3 : 1) * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.meteor <= 0 && run.enemies.length > 0) {
             const lv = run.weapons.meteor;
             const isStarfall = !!activeSyn.starfall;
@@ -5850,7 +5914,7 @@
 
         // 9. Frost Spear (Piercing + Slow, LV.1~100) + Synergy: Absolute Zero
         if (run.weapons.frost > 0) {
-          run.timers.frost -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
+          run.timers.frost -= dt * p.haste * (run.dodgeBuffTime > 0 ? 1.3 : 1) * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.frost <= 0 && run.enemies.length > 0) {
             const lv = run.weapons.frost;
             const isZero = !!activeSyn.absoluteZero;
@@ -5874,7 +5938,7 @@
 
         // 10. Gravity Vortex (Pull + DoT, LV.1~100) + Synergy: Absolute Zero
         if (run.weapons.vortex > 0) {
-          run.timers.vortex -= dt * p.haste * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
+          run.timers.vortex -= dt * p.haste * (run.dodgeBuffTime > 0 ? 1.3 : 1) * (run.overdriveTimer > 0 ? 2.5 : 1) * (run.stageMod && run.stageMod.id === "ion" ? 1.4 : 1);
           if (run.timers.vortex <= 0 && run.enemies.length > 0) {
             const lv = run.weapons.vortex;
             const isZero = !!activeSyn.absoluteZero;
@@ -6201,7 +6265,28 @@
               }
             }
           }
-          if (!e.isBoss || (!e.dashWarn && !e.dashActive)) {
+          if (!e.isBoss && e.tier === 2 && !e.isTreasure) {
+            if (e.dashWarn > 0) {
+              e.dashWarn -= dt;
+              if (e.dashWarn <= 0) {
+                e.dashActive = 0.28;
+                e.dashWarn = 0;
+              }
+            } else if (e.dashActive > 0) {
+              e.dashActive -= dt;
+              const dSpd = e.speed * 3.4;
+              e.x += Math.cos(e.dashAng || 0) * dSpd * dt;
+              e.y += Math.sin(e.dashAng || 0) * dSpd * dt;
+            } else {
+              e.eliteDashCd = (e.eliteDashCd ?? (2.5 + Math.random() * 2.5)) - dt;
+              if (e.eliteDashCd <= 0 && d < 260 && d > 55) {
+                e.eliteDashCd = 4.8 + Math.random() * 2.0;
+                e.dashWarn = 0.72;
+                e.dashAng = Math.atan2(dy, dx);
+              }
+            }
+          }
+          if ((!e.dashWarn && !e.dashActive)) {
             const ionSpd = (run.stageMod && run.stageMod.id === 'ion') ? 1.25 : 1.0;
             const spd = (e.slow > 0 ? e.speed * 0.5 : e.speed) * ionSpd;
             e.x += (dx / d) * spd * dt;
@@ -6210,10 +6295,14 @@
 
           if (d < p.r + e.r + 4 && run.overdriveTimer > 0) {
             damageEnemy(e, 140 * p.might, (e.x - p.x) * 0.4, (e.y - p.y) * 0.4);
-          } else if (d < p.r + e.r - 3 && p.invuln <= 0) {
-            p.hp -= e.dmg; p.invuln = 0.42; run.shake = 9;
-            Sound.hit(); spawnParticles(p.x, p.y, '#f43f5e', 10, 150);
-            if (p.hp <= 0) { p.hp = 0; updateHud(); triggerGameOver(); return; }
+          } else if (d < p.r + e.r - 3) {
+            if (p.invuln <= 0) {
+              p.hp -= e.dmg; p.invuln = 0.42; run.shake = 9;
+              Sound.hit(); spawnParticles(p.x, p.y, '#f43f5e', 10, 150);
+              if (p.hp <= 0) { p.hp = 0; updateHud(); triggerGameOver(); return; }
+            } else {
+              triggerJustDodge();
+            }
           }
         }
 
@@ -7429,12 +7518,13 @@
 
         // Boss Dash Charge Telegraph Lines
         for (const eb of run.enemies) {
-          if (eb.isBoss && eb.dashWarn > 0) {
-            const tx = eb.x + Math.cos(eb.dashAng || 0) * 420;
-            const ty = eb.y + Math.sin(eb.dashAng || 0) * 420;
+          if (eb.dashWarn > 0) {
+            const len = eb.isBoss ? 420 : 230;
+            const tx = eb.x + Math.cos(eb.dashAng || 0) * len;
+            const ty = eb.y + Math.sin(eb.dashAng || 0) * len;
             ctx.save();
-            ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)';
-            ctx.lineWidth = 8;
+            ctx.strokeStyle = eb.isBoss ? 'rgba(251, 113, 133, 0.85)' : 'rgba(251, 146, 60, 0.78)';
+            ctx.lineWidth = eb.isBoss ? 8 : 4;
             ctx.setLineDash([14, 10]);
             ctx.beginPath(); ctx.moveTo(eb.x, eb.y); ctx.lineTo(tx, ty); ctx.stroke();
             ctx.setLineDash([]);
@@ -7754,7 +7844,13 @@
         const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000 || 0.016));
         lastTs = ts;
         try {
-          if (state === 'PLAYING' && run) updateGame(dt);
+          if (state === 'PLAYING' && run) {
+            if (run.hitstop > 0) {
+              run.hitstop = Math.max(0, run.hitstop - dt);
+            } else {
+              updateGame(dt);
+            }
+          }
           if (state === 'PLANETBASE') renderPlanetBaseScene(pbSceneStage, ts * 0.001);
           render();
         } catch (err) {
