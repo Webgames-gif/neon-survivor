@@ -6,6 +6,7 @@
   <title>NEON SURVIVOR: OVERDRIVE | 무료 우주 서바이버 슈팅 게임</title>
   <meta name="game-version" content="V1.1210.03" />
   <meta name="theme-color" content="#030612" />
+  <meta name="monetag" content="bb96cdcbbcb693d13791e929cc5deefb" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="canonical" href="https://neonsurvivoroverdrive.vercel.app/" />
@@ -314,6 +315,7 @@
             <span id="briefTitle" class="text-xs font-black uppercase tracking-wider text-cyan-300">🛰️ MISSION &amp; FLEET STATUS</span>
             <span id="briefStageBadge" class="font-display text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/40">STAGE 1 / 100</span>
           </div>
+          <div id="briefMilestoneText" class="hidden text-[10px] font-bold text-amber-200 bg-amber-500/10 border border-amber-400/30 rounded-lg px-2 py-1"></div>
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="bg-slate-950/75 rounded-xl p-2 border border-slate-800/80">
               <div id="briefConqLbl" class="text-[10px] text-slate-400 font-semibold">CONQUERED</div>
@@ -658,6 +660,7 @@
         </div>
       </div>
 
+      <div id="goNearMissBanner" class="hidden mb-2.5 rounded-xl px-3 py-2 bg-rose-500/15 border border-rose-400/45 text-[11px] font-black text-rose-200 text-left"></div>
       <div id="goRecommendBox" class="mb-3 text-left"></div>
       <div id="goInstallHook" class="hidden mb-3 text-left"></div>
 
@@ -727,7 +730,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.53';
+      const GAME_VERSION = 'V1.1210.56';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -791,8 +794,27 @@
         referredBy: '',
         lastShareReward: 0,
         pwaInstallRewarded: false,
+        claimedMilestones: [],
         adStats: { network: 'monetag', pubId: '12461359', rewardedCount: 0, interstitialCount: 0, runsSinceAd: 0 }
       };
+
+      const STAGE_MILESTONES = [
+        { stage: 3, gems: 25, gold: 300 },
+        { stage: 5, gems: 40, gold: 600 },
+        { stage: 10, gems: 80, gold: 1200 },
+        { stage: 15, gems: 100, gold: 1800 },
+        { stage: 20, gems: 140, gold: 2500 },
+        { stage: 30, gems: 200, gold: 4000 },
+        { stage: 50, gems: 350, gold: 7000 },
+        { stage: 75, gems: 500, gold: 12000 },
+        { stage: 100, gems: 1000, gold: 25000 }
+      ];
+
+      function getNextStageMilestone() {
+        const claimed = Array.isArray(saveData.claimedMilestones) ? saveData.claimedMilestones : [];
+        const conquered = Array.isArray(saveData.conqueredPlanets) ? saveData.conqueredPlanets : [];
+        return STAGE_MILESTONES.find(m => !claimed.includes(m.stage) && !conquered.includes(m.stage)) || STAGE_MILESTONES.find(m => !claimed.includes(m.stage)) || null;
+      }
 
       function getTodayDateKey() {
         const d = new Date();
@@ -1452,17 +1474,26 @@
       // 4. 10 WEAPONS + 3 PASSIVES CATALOG
       // ==========================================
       const WEAPON_DEFS = [
-        { id: 'pulse', name: 'Pulse Blaster', icon: '🔫', max: 100, desc: 'Fires multi-shot plasma bolts at the nearest enemy' },
-        { id: 'orbit', name: 'Orbital Blades', icon: '🌀', max: 100, desc: 'Spinning energy saws orbiting your ship' },
-        { id: 'chain', name: 'Chain Lightning', icon: '⚡', max: 100, desc: 'Arcs high-voltage lightning across enemies' },
-        { id: 'nova', name: 'Nova Shockwave', icon: '💥', max: 100, desc: 'Emits a knockback blast wave around you' },
-        { id: 'missile', name: 'Homing Missiles', icon: '🚀', max: 100, desc: 'Launches seeking explosive rockets' },
-        { id: 'laser', name: 'Prima Laser', icon: '🔦', max: 100, desc: 'Fires a piercing high-energy laser beam' },
-        { id: 'drone', name: 'Combat Drone', icon: '🛸', max: 100, desc: 'Autonomous wingman drone firing at targets' },
-        { id: 'meteor', name: 'Orbital Meteor', icon: '☄️', max: 100, desc: 'Drops meteors leaving burning plasma zones' },
-        { id: 'frost', name: 'Frost Spear', icon: '❄️', max: 100, desc: 'Piercing ice spears that slow enemies by 50%' },
-        { id: 'vortex', name: 'Gravity Vortex', icon: '🕳️', max: 100, desc: 'Creates a black hole pulling and damaging foes' }
+        { id: 'pulse', name: 'Pulse Blaster', icon: '🔫', max: 100, unlockStage: 1, desc: 'Fires multi-shot plasma bolts at the nearest enemy' },
+        { id: 'orbit', name: 'Orbital Blades', icon: '🌀', max: 100, unlockStage: 1, desc: 'Spinning energy saws orbiting your ship' },
+        { id: 'chain', name: 'Chain Lightning', icon: '⚡', max: 100, unlockStage: 1, desc: 'Arcs high-voltage lightning across enemies' },
+        { id: 'nova', name: 'Nova Shockwave', icon: '💥', max: 100, unlockStage: 1, desc: 'Emits a knockback blast wave around you' },
+        { id: 'missile', name: 'Homing Missiles', icon: '🚀', max: 100, unlockStage: 1, desc: 'Launches seeking explosive rockets' },
+        { id: 'laser', name: 'Prima Laser', icon: '🔦', max: 100, unlockStage: 2, desc: 'Fires a piercing high-energy laser beam' },
+        { id: 'drone', name: 'Combat Drone', icon: '🛸', max: 100, unlockStage: 4, desc: 'Autonomous wingman drone firing at targets' },
+        { id: 'meteor', name: 'Orbital Meteor', icon: '☄️', max: 100, unlockStage: 7, desc: 'Drops meteors leaving burning plasma zones' },
+        { id: 'frost', name: 'Frost Spear', icon: '❄️', max: 100, unlockStage: 12, desc: 'Piercing ice spears that slow enemies by 50%' },
+        { id: 'vortex', name: 'Gravity Vortex', icon: '🕳️', max: 100, unlockStage: 18, desc: 'Creates a black hole pulling and damaging foes' }
       ];
+
+      function isWeaponUnlocked(wId) {
+        const w = WEAPON_DEFS.find(x => x.id === wId);
+        if (!w) return false;
+        if ((typeof saveData !== 'undefined' && saveData.planetWeapons && (saveData.planetWeapons[wId] || 0) > 0) ||
+            (typeof run !== 'undefined' && run && run.weapons && (run.weapons[wId] || 0) > 0)) return true;
+        const frontier = typeof getFrontierStage === 'function' ? getFrontierStage() : Math.max(1, (typeof saveData !== 'undefined' && saveData.lastStage) || 1);
+        return frontier >= (w.unlockStage || 1);
+      }
 
       const PASSIVE_DEFS = [
         { id: 'haste', name: 'Overclock', icon: '⏩', max: 5, desc: '+15% Fire Rate for all weapons' },
@@ -1724,7 +1755,7 @@
           timers: { pulse: 0, chain: 0, nova: 0, missile: 0, laser: 0, drone: 0, meteor: 0, frost: 0, vortex: 0 },
           orbitAngle: 0, droneAngle: 0,
           enemies: [], bullets: [], gems: [], particles: [], texts: [], bolts: [], rings: [], beams: [], zones: [],
-          flyParts: [], speedLines: [], attachedParts: [], meteors: [], empNovas: [], powerups: [], chests: [], enemyBullets: [], bossLasers: [], bossMeteors: [], asteroids: [], hazards: [], stageMod: null, bossLocked: false, asteroidCd: 2, hazardCd: 5, overdriveTimer: 0, globalMagnetTimer: 0, powerupSpawnCd: 10, moveSpeedRatio: 0
+          flyParts: [], speedLines: [], attachedParts: [], meteors: [], empNovas: [], powerups: [], chests: [], enemyBullets: [], bossLasers: [], bossMeteors: [], asteroids: [], hazards: [], stageMod: null, bossLocked: false, asteroidCd: 2, hazardCd: 5, overdriveTimer: 0, overdriveCharge: 0, globalMagnetTimer: 0, powerupSpawnCd: 10, moveSpeedRatio: 0
         };
       }
 
@@ -2542,6 +2573,17 @@
           const totalWepLv = Object.values(saveData.planetWeapons || { pulse: 1 }).reduce((a, b) => a + (b || 0), 0);
           if (el('briefTitle')) el('briefTitle').textContent = isKo ? '🛰️ 출격 및 함대 현황' : '🛰️ MISSION & FLEET STATUS';
           if (el('briefStageBadge')) el('briefStageBadge').textContent = `STAGE ${curStg} / 100`;
+          if (el('briefMilestoneText')) {
+            const nxtM = getNextStageMilestone();
+            if (nxtM) {
+              el('briefMilestoneText').classList.remove('hidden');
+              el('briefMilestoneText').textContent = isKo
+                ? `🎯 다음 목표: STAGE ${nxtM.stage} 첫 클리어 시 +${nxtM.gems}💎 +${nxtM.gold.toLocaleString()}🪙`
+                : `🎯 Next Goal: Clear STAGE ${nxtM.stage} for +${nxtM.gems}💎 +${nxtM.gold.toLocaleString()}🪙`;
+            } else {
+              el('briefMilestoneText').classList.add('hidden');
+            }
+          }
           if (el('briefConqLbl')) el('briefConqLbl').textContent = isKo ? '정복 행성' : 'CONQUERED';
           if (el('briefConqVal')) el('briefConqVal').textContent = `${conqCnt} / 100`;
           if (el('briefBossLbl')) el('briefBossLbl').textContent = isKo ? '보스 처치' : 'BOSS KILLS';
@@ -2804,14 +2846,15 @@
           const pct = Math.round((cur / w.max) * 100);
           const isMax = cur >= w.max;
           const isOwned = cur > 0;
+          const isUnlocked = isWeaponUnlocked(w.id);
           const item = document.createElement('div');
           item.className = `card-premium rounded-xl p-2.5 text-left flex flex-col justify-between ${
-            isMax ? 'border-amber-400/60 bg-amber-500/10' : isOwned ? 'border-cyan-400/40' : 'opacity-65'
+            isMax ? 'border-amber-400/60 bg-amber-500/10' : isOwned ? 'border-cyan-400/40' : (isUnlocked ? 'opacity-75' : 'opacity-45 border-slate-800/80')
           }`;
           item.innerHTML = `
             <div>
               <div class="flex items-center justify-between text-[9px] font-black mb-1">
-                <span class="${isMax ? 'text-amber-300' : isOwned ? 'text-cyan-300' : 'text-slate-500'}">LV.${cur}/${w.max}</span>
+                <span class="${isMax ? 'text-amber-300' : isOwned ? 'text-cyan-300' : (isUnlocked ? 'text-slate-400' : 'text-amber-400/80')}">${!isUnlocked ? `🔒 STG ${w.unlockStage}` : `LV.${cur}/${w.max}`}</span>
                 <span class="${isMax ? 'text-amber-300' : 'text-emerald-300'} tabular-nums">${pct}%</span>
               </div>
               <div class="flex items-center gap-1.5 mb-1">
@@ -3353,8 +3396,14 @@
           }
         }
         if (el('hudOverdrive')) {
-          el('hudOverdrive').classList.toggle('hidden', run.overdriveTimer <= 0);
-          if (run.overdriveTimer > 0) el('hudOverdrive').textContent = `⚡ OVERDRIVE ${run.overdriveTimer.toFixed(1)}s`;
+          const odActive = run.overdriveTimer > 0;
+          const odCharge = Math.round(run.overdriveCharge || 0);
+          el('hudOverdrive').classList.toggle('hidden', !odActive && odCharge <= 0);
+          if (odActive) {
+            el('hudOverdrive').textContent = `⚡ OVERDRIVE ${run.overdriveTimer.toFixed(1)}s`;
+          } else if (odCharge > 0) {
+            el('hudOverdrive').textContent = `⚡ OD ${odCharge}%`;
+          }
         }
 
         const dock = el('hudWeaponDock');
@@ -4359,7 +4408,7 @@
               `;
               wrap.querySelector('.btn-wep-single').addEventListener('click', () => {
                 Sound.init();
-                const avail = WEAPON_DEFS.filter(w => (run.weapons[w.id] || 0) < w.max);
+                const avail = WEAPON_DEFS.filter(w => isWeaponUnlocked(w.id) && (run.weapons[w.id] || 0) < w.max);
                 if (!avail.length) return showToast('MAX!');
                 const costNow = getWepCostAt(0);
                 if (saveData.gold < costNow) return showToast(d.noGold);
@@ -4387,7 +4436,7 @@
                   const summaryMap = new Map();
                   let lastPick = WEAPON_DEFS[0];
                   for (let s = 0; s < batchCount; s++) {
-                    const avail = WEAPON_DEFS.filter(w => (run.weapons[w.id] || 0) < w.max);
+                    const avail = WEAPON_DEFS.filter(w => isWeaponUnlocked(w.id) && (run.weapons[w.id] || 0) < w.max);
                     if (!avail.length) break;
                     const pick = avail[Math.floor(Math.random() * avail.length)];
                     run.weapons[pick.id] = (run.weapons[pick.id] || 0) + 1;
@@ -4510,6 +4559,28 @@
         }
         saveData.lastLevel = Math.max(saveData.lastLevel || 1, run.player.level || 1);
         setOverlayState('GAMEOVER');
+        if (el('goNearMissBanner')) {
+          const isKoGo = saveData.lang === 'ko';
+          const aliveBoss = run.enemies ? run.enemies.find(e => e.isBoss && !e.dead && e.maxHp > 0) : null;
+          let nmMsg = '';
+          if (aliveBoss) {
+            const hpPct = Math.max(1, Math.round((aliveBoss.hp / aliveBoss.maxHp) * 100));
+            nmMsg = isKoGo
+              ? `🔥 보스 HP ${hpPct}% 남기고 패배! 조금만 더 강해지면 잡습니다!`
+              : `🔥 Boss had ${hpPct}% HP left! Upgrade & finish it next run!`;
+          } else if (run.time < 45 && (45 - run.time) <= 18) {
+            const remSec = Math.max(1, Math.ceil(45 - run.time));
+            nmMsg = isKoGo
+              ? `⏱️ 보스 등장까지 단 ${remSec}초 남기고 패배! 아쉽습니다!`
+              : `⏱️ Only ${remSec}s away from Boss Spawn! So close!`;
+          } else if (run.combo >= 15) {
+            nmMsg = isKoGo
+              ? `⚡ ${run.combo} 콤보 달성! 업그레이드 후 바로 재도전하세요!`
+              : `⚡ ${run.combo} Combo achieved! Upgrade & jump right back in!`;
+          }
+          el('goNearMissBanner').classList.toggle('hidden', !nmMsg);
+          el('goNearMissBanner').textContent = nmMsg;
+        }
         el('goTime').textContent = formatTime(run.time);
         el('goKills').textContent = run.kills.toLocaleString();
         el('goGold').textContent = `+${run.gold.toLocaleString()}`;
@@ -5312,7 +5383,20 @@
         Sound.zap();
         run.rings.push({ x: p.x, y: p.y, r: 8, maxR: 72, life: 0.22, maxLife: 0.22, color: '#22d3ee' });
         spawnParticles(p.x, p.y, '#22d3ee', 14, 210);
-        addFloatText(p.x, p.y - 26, '⚡ JUST DODGE!', '#22d3ee');
+        if (run.overdriveTimer <= 0) {
+          run.overdriveCharge = Math.min(100, (run.overdriveCharge || 0) + 20);
+          if (run.overdriveCharge >= 100) {
+            run.overdriveCharge = 0;
+            run.overdriveTimer = 5.5;
+            Sound.levelUp();
+            run.rings.push({ x: p.x, y: p.y, r: 15, maxR: 180, life: 0.35, maxLife: 0.35, color: '#fbbf24' });
+            addFloatText(p.x, p.y - 36, '⚡ DODGE OVERDRIVE!', '#fde047');
+            return;
+          }
+          addFloatText(p.x, p.y - 26, `⚡ JUST DODGE! (+20% OD)`, '#22d3ee');
+        } else {
+          addFloatText(p.x, p.y - 26, '⚡ JUST DODGE!', '#22d3ee');
+        }
       }
 
       function getNearestEnemy(x, y, maxDist = Infinity) {
@@ -5428,7 +5512,7 @@
               showToast(`🧰 +${chestGold}🪙 +${chestGems}💎${jackpotTag} · 5s OVERDRIVE!`);
               updateHud();
             } else {
-              const availW = WEAPON_DEFS.filter(w => (run.weapons[w.id] || 0) < w.max);
+              const availW = WEAPON_DEFS.filter(w => isWeaponUnlocked(w.id) && (run.weapons[w.id] || 0) < w.max);
               if (availW.length > 0) {
                 const pick = availW[Math.floor(Math.random() * availW.length)];
                 const oldLv = run.weapons[pick.id] || 0;
@@ -5662,8 +5746,26 @@
             if (!saveData.conqueredPlanets.includes(pid)) {
               saveData.conqueredPlanets.push(pid);
               saveData.gems += 15;
+              if (!Array.isArray(saveData.claimedMilestones)) saveData.claimedMilestones = [];
+              const ms = STAGE_MILESTONES.find(m => m.stage === cleared && !saveData.claimedMilestones.includes(m.stage));
+              if (ms) {
+                saveData.claimedMilestones.push(ms.stage);
+                saveData.gems += ms.gems;
+                saveData.gold += ms.gold;
+                showToast(saveData.lang === 'ko'
+                  ? `🏆 STAGE ${ms.stage} 마일스톤 달성! +${ms.gems}💎 +${ms.gold.toLocaleString()}🪙`
+                  : `🏆 STAGE ${ms.stage} MILESTONE! +${ms.gems}💎 +${ms.gold.toLocaleString()}🪙`);
+              } else {
+                showToast(`🪐 NEW PLANET CONQUERED! +15 💎 & +2% Might!`);
+              }
+              const newlyUnlocked = WEAPON_DEFS.filter(w => w.unlockStage === cleared + 1);
+              if (newlyUnlocked.length > 0) {
+                const uw = newlyUnlocked[0];
+                setTimeout(() => showToast(saveData.lang === 'ko'
+                  ? `🔓 새 무기 해금! ${uw.icon} ${uw.name} (상자·상점 등장)`
+                  : `🔓 NEW WEAPON UNLOCKED: ${uw.icon} ${uw.name}!`), 900);
+              }
               writeSave();
-              showToast(`🪐 NEW PLANET CONQUERED! +15 💎 & +2% Might!`);
             }
             const bonusGold = Math.round(45 + cleared * 28);
             if (run.isWarpReclaim) {
@@ -8801,7 +8903,7 @@
             }
             let extraMsg = '';
             if (rew.weaponBonus) {
-              const upgradable = WEAPON_DEFS.filter(w => (saveData.planetWeapons[w.id] || 0) < w.max);
+              const upgradable = WEAPON_DEFS.filter(w => isWeaponUnlocked(w.id) && (saveData.planetWeapons[w.id] || 0) < w.max);
               if (upgradable.length > 0) {
                 const picked = upgradable[Math.floor(Math.random() * upgradable.length)];
                 saveData.planetWeapons[picked.id] = (saveData.planetWeapons[picked.id] || 0) + 1;
