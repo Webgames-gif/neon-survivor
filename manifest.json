@@ -1,0 +1,10 @@
+{
+  "name": "NEON SURVIVOR: OVERDRIVE",
+  "short_name": "NEON SURVIVOR",
+  "description": "100-Planet Space Survivor Action Roguelite",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#030612",
+  "theme_color": "#030612"
+}

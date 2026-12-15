@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NEON SURVIVOR: OVERDRIVE | 무료 우주 서바이버 슈팅 게임</title>
   <meta name="game-version" content="V1.1210.03" />
+  <meta name="theme-color" content="#030612" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="canonical" href="https://neonsurvivoroverdrive.vercel.app/" />
   <meta name="description" content="NEON SURVIVOR: OVERDRIVE - 10종의 영구 무기, 10단계 우주선 진화, 100개 행성 정복을 즐기는 무료 HTML5 뱀서라이크 우주 슈팅 게임." />
   <meta property="og:type" content="website" />
@@ -296,6 +298,14 @@
               <button id="btnTgShare" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-black bg-sky-500/25 hover:bg-sky-500/35 text-sky-200 border border-sky-400/50 neon-btn">✈️</button>
               <button id="btnCopyRef" type="button" class="px-1.5 py-1 rounded-lg text-[10px] font-black bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 neon-btn">📋</button>
             </div>
+          </div>
+        </div>
+
+        <div id="reentryHookStrip" class="mb-2 rounded-xl px-2.5 py-1.5 bg-slate-900/85 border border-cyan-500/25 flex flex-wrap items-center justify-between gap-1.5">
+          <div id="tomorrowHookText" class="text-[10px] font-bold text-cyan-200 truncate">🌙 내일 출석 보상 예고</div>
+          <div id="reentryBtnGroup" class="flex items-center gap-1 shrink-0">
+            <button id="btnInstallApp" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/45 neon-btn">📲 홈 추가</button>
+            <a id="btnPlayInTg" href="https://t.me/neonsurvivor_overdrive_bot/play" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/45 neon-btn">✈️ 텔레그램</a>
           </div>
         </div>
 
@@ -716,7 +726,7 @@
         { id: 'valkyrie', name: 'GOLDEN VALKYRIE', color: '#fbbf24', core: '#fef3c7', bonus: '+25% Gold · +20% Magnet', costType: 'gems', cost: 40 }
       ];
 
-      const GAME_VERSION = 'V1.1210.48';
+      const GAME_VERSION = 'V1.1210.49';
       let justUpdatedVersion = '';
       function compareVersions(a, b) {
         const pa = String(a || '').replace(/^[vV]/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -2483,6 +2493,21 @@
         el('btnDailyBonus').disabled = false;
         el('btnDailyBonus').classList.toggle('opacity-80', !canDaily);
         el('btnDailyBonus').classList.toggle('border-amber-300', canDaily);
+        if (el('tomorrowHookText')) {
+          const tmrDay = canDaily ? nextDayIdx : ((att.streak % 7) + 1);
+          const tmrRew = ATTENDANCE_REWARDS[tmrDay - 1];
+          const miningTag = isFeatureUnlocked('mining') ? (isKoAtt ? ' · ⛏️ 채굴 가동 중' : ' · ⛏️ Miner Active') : '';
+          el('tomorrowHookText').textContent = canDaily
+            ? (isKoAtt ? `✨ 오늘 DAY ${tmrDay} 출석 수령 가능 (+${tmrRew.gold}🪙 +${tmrRew.gems}💎)` : `✨ Claim DAY ${tmrDay} Check-in (+${tmrRew.gold}🪙 +${tmrRew.gems}💎)`)
+            : (isKoAtt ? `🌙 내일 DAY ${tmrDay}: +${tmrRew.gold}🪙 +${tmrRew.gems}💎${miningTag}` : `🌙 Tomorrow DAY ${tmrDay}: +${tmrRew.gold}🪙 +${tmrRew.gems}💎${miningTag}`);
+        }
+        if (el('reentryBtnGroup')) {
+          const inTg = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+          const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+          el('reentryBtnGroup').classList.toggle('hidden', inTg || isStandalone);
+          if (el('btnInstallApp')) el('btnInstallApp').textContent = isKoAtt ? '📲 홈 추가' : '📲 ADD ICON';
+          if (el('btnPlayInTg')) el('btnPlayInTg').textContent = isKoAtt ? '✈️ 텔레그램' : '✈️ TELEGRAM';
+        }
         if (el('inviteTitle') && el('inviteDesc')) {
           const isKoInv = saveData.lang === 'ko';
           const canShareReward = now - (saveData.lastShareReward || 0) >= 24 * 3600 * 1000;
@@ -8667,6 +8692,25 @@
         }
 
         modal.classList.remove('hidden');
+      }
+
+      let deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+      if (el('btnInstallApp')) {
+        el('btnInstallApp').addEventListener('click', async () => {
+          Sound.init();
+          const isKo = saveData.lang === 'ko';
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            try { await deferredInstallPrompt.userChoice; } catch (_) {}
+            deferredInstallPrompt = null;
+            return;
+          }
+          showToast(isKo ? '📲 브라우저 메뉴(⋮ 또는 공유) → "홈 화면에 추가"를 누르면 앱처럼 바로 실행됩니다!' : '📲 Open browser menu → "Add to Home Screen" for instant 1-tap access!');
+        });
       }
 
       if (el('btnCloseAttendance')) {
